@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KinFolio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="palettes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">KinFolio</div>
+  <div id="machine" class="machine"></div>
+  <button id="updateButton" class="small" aria-live="polite">Check for updates</button>
+  <button id="help" class="small" title="A short walk through KinFolio, step by step">Help</button>
+  <button id="settings" class="small" title="Updates, and light or dark">Settings</button>
+  <button id="restart" class="small" title="Start KinFolio again in this window">Restart app</button>
+  <button id="quit" class="small" title="Stop KinFolio. Closing its window does the same.">Quit</button>
+</header>
+<div id="banner" class="banner hidden" role="alert"><span id="bannerText"></span><button id="bannerClose" class="small">Close</button></div>
+<div id="app">
+  <nav id="rail" aria-label="Places"><div id="places"><a class="place" href="#start">Start</a></div></nav>
+  <main id="detail" tabindex="-1">
+    <div class="pane" id="p-start">
+      <div class="head"><div class="t"><h1>Start</h1></div></div>
+      <section>
+        <h2>A clean start</h2>
+        <p>There is no archive here yet, and KinFolio can't import photos yet. What works now is the app itself: this window, Settings, Help and updates.</p>
+      </section>
+      <section>
+        <h2>What comes next</h2>
+        <ol class="hints">
+          <li><b>Add and browse:</b> photos, videos and documents, from the drive</li>
+          <li><b>People:</b> the family tree and faces</li>
+          <li><b>Dates, places and events:</b> tagging in groups, and combined filters</li>
+          <li><b>Documents:</b> searchable text and handwriting</li>
+          <li><b>Copy and check:</b> a second full drive</li>
+        </ol>
+        <p class="muted small">After that: merging drives. Each step arrives as an update.</p>
+      </section>
+    </div>
+    <div class="pane hidden" id="p-settings">
+      <div class="head"><div class="t"><h1>Settings</h1><p class="muted">Changes are saved as you make them.</p></div></div>
+      <section id="updatesBox"><h2>Updates</h2><div id="updates"></div></section>
+      <section id="looksBox"><h2>Appearance</h2><div id="looks"></div></section>
+    </div>
+  </main>
+</div>
+<div id="tour" class="hidden">
+  <svg aria-hidden="true"><defs><mask id="tourMask"><rect width="100%" height="100%" fill="white"/><g id="tourHoles"></g></mask></defs><rect class="shade" width="100%" height="100%" mask="url(#tourMask)"/></svg>
+  <div id="tourRings"></div>
+  <div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
+    <div id="tourCount" class="muted small"></div><h2 id="tourTitle"></h2><p id="tourText"></p>
+    <div class="row"><button id="tourClose" class="quiet">Close the tour</button><span class="gap"></span><button id="tourBack">Back</button><button id="tourNext" class="strong">Next</button></div>
+  </div>
+</div>
+<script src="app.js"></script>
+<script src="update.js"></script>
+<script src="tour.js"></script>
+</body>
+</html>

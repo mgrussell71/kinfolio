@@ -1,0 +1,5 @@
+* text=auto
+*.py text eol=lf
+*.cmd text eol=crlf
+# The bundled Python is kept byte for byte
+runtime/** -text

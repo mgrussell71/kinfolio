@@ -1,0 +1,21 @@
+# This PC only
+local/
+.venv/
+.claude/settings.local.json
+__pycache__/
+.pytest_cache/
+
+# Made by the app while it runs, never part of a release
+/logs/
+/backups/
+/app/version.json
+/app.new/
+/app.before/
+/docs.new/
+/docs.before/
+*.part
+
+# Family data never belongs in this project
+/archive/
+*.ged
+registers/
