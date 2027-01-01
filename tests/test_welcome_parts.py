@@ -410,6 +410,14 @@ class Getting(Case):
         self.assertTrue(self.keep()["kept"])
         self.assertEqual(kept.read_bytes(), toy())
 
+    def test_keep_leaves_alone_what_nobody_wanted(self):
+        """A large part that isn't needed and isn't here: only Get it fetches it."""
+        self.entry(toy(), needed=False, apart=True)
+        now = self.keep()
+        self.assertEqual((now["state"], now["apart"], now["kept"], self.server.asked), ("missing", True, False, []))
+        self.assertEqual(self.get()["state"], "here")
+        self.assertTrue(self.now()["kept"])
+
     def test_keep_says_why_not(self):
         self.here("2.0")
         self.entry(toy(), way="gone")
@@ -778,7 +786,7 @@ class TheList(unittest.TestCase):
     @unittest.skipUnless((ROOT / "lib" / "PIL").is_dir() and (ROOT / "tools" / "ffmpeg").is_dir(), "the parts are not on this drive")
     def test_what_is_here_is_recognized_and_starts(self):
         for p in parts.manifest(ROOT):
-            if p["checked"]:
+            if p["checked"] and not (p.get("apart") and parts.version_here(ROOT, p) is None):
                 with self.subTest(p["name"]):
                     self.assertEqual(Parts(ROOT).one(p)["state"], "here")
                     self.assertEqual(parts.trial(ROOT, p, ROOT), "")

@@ -490,7 +490,7 @@ class Parts:
             state = "newer" if _order(here) > _order(tested) else "older"
         else:
             state = "not known"
-        return {**{n: part.get(n) for n in ("name", "title", "for", "source", "licence")}, "needed": bool(part.get("needed")), "here": here or None, "tested": tested, "state": state, "problem": problem,
+        return {**{n: part.get(n) for n in ("name", "title", "for", "source", "licence")}, "needed": bool(part.get("needed")), "apart": bool(part.get("apart")), "here": here or None, "tested": tested, "state": state, "problem": problem,
                 "bytes": sum(f.get("bytes") or 0 for f in part["files"]) or None, "from": sorted({"comes with KinFolio" if self._along(f) else "this drive" if self._kept(part, f) else urlsplit(f["address"]).hostname for f in part["files"] if f.get("address")}), "checked": whole,
                 "kept": bool(part["files"]) and all(self._along(f) or self._kept(part, f) for f in part["files"]),
                 "why_not": None if whole else self.why_not(part), "before": _read(self.folder / "before" / part["name"] / "part.json").get("version"), "next": ready.get("version")}
@@ -530,7 +530,7 @@ class Parts:
 
     def keep(self) -> dict:
         """See that the original file of every part is on this drive and undamaged, and fetch those that aren't. Nothing that is in use changes."""
-        those = [p for p in manifest(self.root) if self.one(p)["checked"]]
+        those = [p for p in manifest(self.root) if (now := self.one(p))["checked"] and (now["needed"] or now["state"] != "missing")]      # what nobody wanted isn't fetched for this
         need = sum(f["bytes"] for p in those for f in p["files"] if not (self._along(f) or self._kept(p, f)))
         if need > (free := shutil.disk_usage(self.root).free):
             raise PartsError(f"There is not enough room on this drive: {need / 1e6:,.0f} MB is needed, and {free / 1e6:,.0f} MB is free.")

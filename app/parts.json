@@ -84,6 +84,27 @@
       "try": {"run": [["tesseract.exe", "--version"]], "says": "5.5.6"}
     },
     {
+      "name": "speech", "title": "Speech", "for": "Writing down what is said in videos and recordings, in English (Whisper)", "version": "1.9.6, large-v2", "needed": false, "apart": true, "checked": true,
+      "checked_by": "2027-01-01: fetched, and equal to the checksums that GitHub gives for this release (b5907) and Hugging Face for the models",
+      "licence": "MIT", "source": "https://github.com/ggml-org/whisper.cpp", "folder": "tools/whisper", "make": null, "unpacked": 1094000000,
+      "files": [
+        {"address": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip", "bytes": 9168428, "sha256": "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b", "unpack": true,
+          "take": {"Release/whisper-cli.exe": "whisper-cli.exe", "Release/whisper.dll": "whisper.dll", "Release/ggml.dll": "ggml.dll", "Release/ggml-base.dll": "ggml-base.dll", "Release/ggml-cpu-alderlake.dll": "ggml-cpu-alderlake.dll", "Release/ggml-cpu-cannonlake.dll": "ggml-cpu-cannonlake.dll", "Release/ggml-cpu-cascadelake.dll": "ggml-cpu-cascadelake.dll", "Release/ggml-cpu-haswell.dll": "ggml-cpu-haswell.dll", "Release/ggml-cpu-icelake.dll": "ggml-cpu-icelake.dll", "Release/ggml-cpu-sandybridge.dll": "ggml-cpu-sandybridge.dll", "Release/ggml-cpu-skylakex.dll": "ggml-cpu-skylakex.dll", "Release/ggml-cpu-sse42.dll": "ggml-cpu-sse42.dll", "Release/ggml-cpu-x64.dll": "ggml-cpu-x64.dll"}},
+        {"address": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v2-q5_0.bin", "bytes": 1080732091, "sha256": "3a214837221e4530dbc1fe8d734f302af393eb30bd0ed046042ebf4baf70f6f2", "as": "ggml-large-v2-q5_0.bin"},
+        {"address": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin", "bytes": 885098, "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987", "as": "ggml-silero-v6.2.0.bin"}],
+      "owns": ["tools/whisper"], "must": ["tools/whisper/whisper-cli.exe", "tools/whisper/ggml-large-v2-q5_0.bin", "tools/whisper/ggml-silero-v6.2.0.bin"],
+      "try": {"run": [["whisper-cli.exe", "--version"]], "says": "1.9.6"}
+    },
+    {
+      "name": "speech-nvidia", "title": "Speech, faster", "for": "Only for a PC with an NVIDIA graphics card, and together with Speech: about ten times as fast", "version": "1.9.6", "needed": false, "apart": true, "checked": true,
+      "checked_by": "2027-01-01: fetched, and equal to the checksum that GitHub gives for this release (b5907)",
+      "licence": "MIT, and NVIDIA's own for its three files (CUDA 12.4): free and may be passed on with an application, but not open source", "source": "https://github.com/ggml-org/whisper.cpp", "folder": "tools/whisper-nvidia", "make": null, "unpacked": 1268000000,
+      "files": [{"address": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-12.4.0-x64.zip", "bytes": 735571214, "sha256": "34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039", "unpack": true,
+        "take": {"Release/whisper-cli.exe": "whisper-cli.exe", "Release/whisper.dll": "whisper.dll", "Release/ggml.dll": "ggml.dll", "Release/ggml-base.dll": "ggml-base.dll", "Release/ggml-cpu-alderlake.dll": "ggml-cpu-alderlake.dll", "Release/ggml-cpu-cannonlake.dll": "ggml-cpu-cannonlake.dll", "Release/ggml-cpu-cascadelake.dll": "ggml-cpu-cascadelake.dll", "Release/ggml-cpu-haswell.dll": "ggml-cpu-haswell.dll", "Release/ggml-cpu-icelake.dll": "ggml-cpu-icelake.dll", "Release/ggml-cpu-sandybridge.dll": "ggml-cpu-sandybridge.dll", "Release/ggml-cpu-skylakex.dll": "ggml-cpu-skylakex.dll", "Release/ggml-cpu-sse42.dll": "ggml-cpu-sse42.dll", "Release/ggml-cpu-x64.dll": "ggml-cpu-x64.dll", "Release/ggml-cuda.dll": "ggml-cuda.dll", "Release/cublas64_12.dll": "cublas64_12.dll", "Release/cublasLt64_12.dll": "cublasLt64_12.dll", "Release/cudart64_12.dll": "cudart64_12.dll"}}],
+      "owns": ["tools/whisper-nvidia"], "must": ["tools/whisper-nvidia/whisper-cli.exe", "tools/whisper-nvidia/ggml-cuda.dll"],
+      "try": {"run": [["whisper-cli.exe", "--version"]], "says": "1.9.6"}
+    },
+    {
       "name": "handwriting", "title": "Handwriting", "for": "Drafts of what handwritten letters say", "version": null, "needed": false, "checked": false, "checked_by": "Nothing was chosen yet. docs/tools/handwriting.md says what to look for",
       "licence": null, "source": null, "folder": "tools/addons/handwriting", "make": null, "files": [], "owns": ["tools/addons/handwriting"], "must": ["tools/addons/handwriting/addon.json"], "try": {}
     }

@@ -7,6 +7,7 @@ from kinfolio.web.items import there
 from kinfolio.web.naming import waiting
 
 ABSENT = "Nobody has put a tool for this on the drive yet. The guide says what to look for and how to add it. Typing it by hand always works."
+A_PART = "It isn't on this drive yet. Get it on this page, under Parts from others. Typing it by hand always works."
 
 
 @call("tools/status")
@@ -20,7 +21,7 @@ def status(k, ask):
         if t["state"] == "ready":
             n = waiting(k) if t["job"] == "faces" else k.a.db.execute("SELECT count(*) FROM items i LEFT JOIN scenes s ON s.item=i.item WHERE i.type='photo' AND i.width IS NOT NULL AND s.item IS NULL").fetchone()[0] \
                 if t["job"] == "scenes" else len(addons.waiting(k.a, mine[0])) if mine else 0
-        found.append({"job": t["job"], "title": t["title"], "state": t["state"], "why": t.get("why") or (ABSENT if t["state"] == addons.MISSING else ""), "tools": t["tools"], "guide": t["guide"], "waiting": n})
+        found.append({"job": t["job"], "title": t["title"], "state": t["state"], "why": t.get("why") or ((A_PART if t["job"] in ("text", "speech") else ABSENT) if t["state"] == addons.MISSING else ""), "tools": t["tools"], "guide": t["guide"], "waiting": n})
     return {"tools": found}
 
 

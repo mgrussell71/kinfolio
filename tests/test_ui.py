@@ -16,6 +16,11 @@ def light(colour):
 
 
 class Look(unittest.TestCase):
+    def test_links_name_a_page(self):
+        """link(text, page, [its parts]): with "settings/parts" as the page, it would lead to the front page."""
+        for path in UI.glob("*.js"):
+            self.assertEqual(re.findall(r"\blink\('[^']*', '[^']*/[^']*'", path.read_text("utf-8")), [], path.name)
+
     def test_colours_only_from_the_palettes(self):
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}(?=[;\s,)])", STYLE), [])
         for used in set(re.findall(r"var\(--([a-z-]+)\)", STYLE)):

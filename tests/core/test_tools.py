@@ -3,12 +3,15 @@ import json
 import os
 import shutil
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from PIL import Image
 
 import setup
 from kinfolio.core import addons, enhance, paths, search
+from kinfolio.core.jobs import Job
 from kinfolio.core.paths import CoreError
 
 FAKE = r'''
@@ -100,6 +103,74 @@ class AddOns(setup.Family):
             self.assertEqual(tool.ask({"pictures": ["x"]})["suggestions"], [{"kind": "text", "value": 'Dear Ida\n"Hello"', "sure": .92}])
         finally:
             addons.outside.run = real
+
+    def whisper(self, answer, card=False):
+        """Stand-ins for whisper.cpp and FFmpeg: what they are asked is noted, and this is the answer. An exception as the answer is what the graphics card does."""
+        for name in ("whisper/whisper-cli.exe", "whisper/ggml-large-v2-q5_0.bin", "whisper/ggml-silero-v6.2.0.bin", *(["whisper-nvidia/whisper-cli.exe"] if card else [])):
+            (self.drive / "tools" / name).parent.mkdir(exist_ok=True)
+            (self.drive / "tools" / name).write_bytes(b"x")
+        asked = []
+
+        def run(program, arguments, **more):
+            arguments = list(map(str, arguments))
+            if "--version" in arguments:
+                return b"whisper.cpp version: 1.9.6\n"
+            if Path(program).name == "whisper-cli.exe":
+                asked.append((Path(program).parent.name, arguments, more))
+                if isinstance(answer, InterruptedError) or isinstance(answer, tuple) and len(asked) == 1:
+                    raise answer if isinstance(answer, InterruptedError) else answer[0]
+                (self.drive / (arguments[arguments.index("-of") + 1] + ".json")).write_text(json.dumps(answer[1] if isinstance(answer, tuple) else answer), "utf-8")
+            return b""
+        for thing, name, put in ((addons.outside, "run", run), (addons.video, "probe", lambda path: {"audio": "pcm"}), (addons.paths, "ffmpeg", lambda name="ffmpeg": Path("ffmpeg.exe"))):
+            patch = mock.patch.object(thing, name, put)
+            patch.start()
+            self.addCleanup(patch.stop)
+        return asked
+
+    SAID = {"transcription": [
+        {"text": " Hello everybody.", "offsets": {"from": 0, "to": 1500}, "tokens": [{"text": "[_BEG_]", "p": .1}, {"text": " Hello", "p": .8}, {"text": " everybody.", "p": .6}]},
+        {"text": " Careful.", "offsets": {"from": 1600, "to": 2000}, "tokens": [{"text": " Careful.", "p": .7}]},
+        {"text": " (gentle music)", "offsets": {"from": 2000, "to": 9000}, "tokens": [{"text": " (gentle", "p": .1}]},
+        {"text": " [BLANK_AUDIO]", "offsets": {"from": 9000, "to": 10000}, "tokens": []},
+        {"text": " Say cheese!", "offsets": {"from": 10000, "to": 11000}, "tokens": [{"text": " Say", "p": .7}]}]}
+
+    def test_whisper_is_known(self):
+        self.assertFalse(addons.Whisper().ready())
+        asked = self.whisper(self.SAID)
+        tool = addons.pick("speech")
+        self.assertEqual(addons.label(tool), "speech/whisper 1.9.6 large-v2-q5_0")
+        said = tool.ask({"file": "film.mp4"})["suggestions"]
+        self.assertEqual(said, [{"kind": "text", "value": "Hello everybody. Careful.\nSay cheese!", "sure": .7}], "its own notes are left out")
+        (where, arguments, more), = asked
+        self.assertEqual((where, more["folder"], more["gently"]), ("whisper", self.drive, True))
+        self.assertIn("--vad", arguments, "without it, words are made up in silence")
+        for option in ("-m", "-f", "-of", "-vm"):
+            self.assertNotIn(":", arguments[arguments.index(option) + 1], "it can't open every full path, so they begin in the root")
+        self.assertEqual(list((self.drive / "local").iterdir()), [], "nothing is left behind")
+        self.assertEqual(addons.Whisper.suggest({"transcription": []}), {"suggestions": []})
+
+    def test_whisper_without_sound(self):
+        asked = self.whisper(self.SAID)
+        with mock.patch.object(addons.video, "probe", lambda path: {"audio": None}):
+            self.assertEqual(addons.pick("speech").ask({"file": "silent.mp4"}), {"suggestions": []})
+        self.assertEqual(asked, [])
+
+    def test_whisper_goes_on_without_the_graphics_card(self):
+        asked = self.whisper((addons.outside.ToolProblem("out of memory"), self.SAID), card=True)
+        tool = addons.pick("speech")
+        tool.card = self.drive / "tools/whisper-nvidia/whisper-cli.exe"      # also on a PC without one
+        self.assertTrue(tool.ask({"file": "film.mp4"})["suggestions"])
+        tool.ask({"file": "film.mp4"})
+        self.assertEqual([a[0] for a in asked], ["whisper-nvidia", "whisper", "whisper"], "and it doesn't try the card again")
+
+    def test_stop_stops_whisper(self):
+        """Pressing Stop is not a problem with the video, and the next time it is done after all."""
+        film = next(s for s, in self.a.db.execute("SELECT sha FROM items WHERE type='video'"))
+        with mock.patch.object(self.a, "viewing", lambda sha: self.a.original(sha)):
+            self.whisper(InterruptedError())
+            job = Job("x").run(addons.run, self.a, "speech", [film])
+            self.assertEqual((job.state, job.error), ("stopped", None))
+            self.assertEqual(len(addons.waiting(self.a, addons.pick("speech"), [film])), 1)
 
 
 class Enhance(setup.Family):

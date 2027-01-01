@@ -2,12 +2,13 @@
 
 An add-on is a folder in tools/addons/ with an addon.json; docs/tools/ says how to make one. It is started once, gets one line of JSON per
 item, and answers each with one line. It never sees the archive's own files as something it can write to, and what it says is only ever a
-suggestion. Tesseract (tools/tesseract) is known already: put it there and printed text is read.
+suggestion. Tesseract (tools/tesseract) is known already: put it there and printed text is read. So is Whisper (tools/whisper), which writes down what is said.
 """
 import csv
 import difflib
 import io
 import json
+import os
 import queue
 import re
 import shutil
@@ -17,7 +18,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from kinfolio.core import documents, faces, facts, outside, paths, safe
+from kinfolio.core import documents, faces, facts, outside, paths, safe, video
 from kinfolio.core.jobs import quiet
 from kinfolio.core.paths import CoreError
 
@@ -56,6 +57,71 @@ class Tesseract:
                     last = here
         mean = sum(sure) / len(sure) if sure else 0
         return {"suggestions": [{"kind": "text", "value": "".join(lines), "sure": round(mean, 2)}] if len(sure) >= 3 and mean >= 0.5 else []}
+
+    def close(self) -> None:
+        pass
+
+
+class Whisper:
+    """What is said in videos and recordings, with whisper.cpp, when tools/whisper is there. tools/whisper-nvidia does the same work on an NVIDIA graphics card, much faster.
+
+    Parts without speech are left out first (the Silero model): without that, Whisper writes sentences that nobody said. docs/tools/speech.md says what was tried.
+    """
+
+    job, name, online = "speech", "whisper", False
+    licence = "MIT"
+    stop = None         # asked while it works, which can take an hour: whether somebody pressed Stop
+
+    def __init__(self):
+        self.program, card = paths.tool("whisper", "whisper-cli.exe"), paths.tool("whisper-nvidia", "whisper-cli.exe")
+        models = sorted(paths.tool("whisper").glob("ggml-*.bin"))
+        self.finder = next((m for m in models if "silero" in m.name), None)
+        self.model = next((m for m in models if "silero" not in m.name), None)
+        self.card = card if card.exists() and (Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32" / "nvcuda.dll").exists() else None
+        self.version = ""
+        if self.ready():
+            found = re.search(rb"version: v?([\d.]+)", outside.run(self.program, ["--version"], timeout=30))
+            self.version = f"{found[1].decode() if found else ''} {self.model.stem.removeprefix('ggml-')}".strip()
+
+    def ready(self) -> bool:
+        return bool(self.program.exists() and self.model and self.finder)
+
+    def ask(self, request: dict) -> dict:
+        source = request["file"]
+        if not source or not video.probe(source)["audio"]:
+            return {"suggestions": []}
+        # It can't open a path with letters that this Windows doesn't use, such as in somebody's name. So it starts in the root, and all its paths begin there.
+        root = paths.program_root()
+        (root / "local").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="speech-", dir=root / "local", ignore_cleanup_errors=True) as folder:
+            folder = Path(folder)
+            outside.run(paths.ffmpeg(), ["-v", "error", "-i", source, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", folder / "sound.wav"], stop=self.stop)
+            near = lambda path: path.relative_to(root).as_posix()  # noqa: E731
+            arguments = ["-m", near(self.model), "-f", near(folder / "sound.wav"), "-of", near(folder / "said"), "-ojf", "-np", "-l", "en", "-t", max(2, min(8, (os.cpu_count() or 4) // 2)), "-mc", "0",
+                         "--vad", "-vm", near(self.finder), "-vt", "0.3", "-vp", "400", "-vsd", "500"]
+            for program in filter(None, (self.card, self.program)):
+                try:
+                    outside.run(program, arguments, timeout=24 * 3600, stop=self.stop, folder=root, gently=True)
+                    said = json.loads((folder / "said.json").read_bytes().decode("utf-8", "replace"))
+                    break
+                except (outside.ToolProblem, FileNotFoundError, ValueError) as problem:
+                    if program == self.program:
+                        raise outside.ToolProblem(f"whisper could not listen to it: {problem}") from problem
+                    self.card = None        # no room on the card, or its driver is too old: the processor can always do it
+        return self.suggest(said)
+
+    @staticmethod
+    def suggest(said: dict) -> dict:
+        """Its answer as a text: a new line where nobody spoke for two seconds. Notes of its own, such as "[BLANK_AUDIO]" and "(music)", are left out."""
+        text, sure, last = "", [], None
+        for part in said.get("transcription") or ():
+            words = " ".join(part["text"].split())
+            if not words or re.fullmatch(r"[\[(*\u266a].*[\])*\u266a]", words):
+                continue
+            text += ("" if last is None else "\n" if part["offsets"]["from"] - last >= 2000 else " ") + words
+            last = part["offsets"]["to"]
+            sure += [t["p"] for t in part.get("tokens") or () if not t["text"].startswith("[_")]
+        return {"suggestions": [{"kind": "text", "value": text, "sure": round(sum(sure) / len(sure), 2) if sure else .5}] if text else []}
 
     def close(self) -> None:
         pass
@@ -133,6 +199,11 @@ def tools() -> tuple[list, list[dict]]:
             found.append(Tesseract())
         except outside.ToolProblem as problem:
             broken.append({"name": "tesseract", "job": "text", "why": str(problem)})
+    try:
+        if (whisper := Whisper()).ready():
+            found.append(whisper)
+    except outside.ToolProblem as problem:
+        broken.append({"name": "whisper", "job": "speech", "why": str(problem)})
     for sheet in sorted(paths.tool("addons").glob("*/addon.json")):
         try:
             found.append(Program(sheet.parent))
@@ -229,12 +300,15 @@ def run(job, a, what: str, shas: list[str] | None = None, *, name: str = "", onl
     if tool.online and not online:
         raise CoreError(f"{tool.name} sends files over the internet. That is off unless you allow it for this one job.")
     rows, said, problems = waiting(a, tool, shas), 0, []
+    tool.stop = job.stopped
     job.say(JOBS[what]["title"], 0, len(rows))
     try:
         for sha, *row in rows:
             job.check()
             try:
                 offers = _ask(tool, a, sha, row)
+            except InterruptedError:        # an OSError too, but it is the person who pressed Stop
+                raise
             except (OSError, outside.ToolProblem) as problem:
                 problems.append({"sha": sha, "name": row[2], "why": safe.why(problem)})
                 if len(problems) >= 5 and len(problems) == job.done + 1:
@@ -275,6 +349,7 @@ def compare(job, a, what: str, name: str, limit: int = 50, *, online: bool = Fal
         if now["status"] == facts.CONFIRMED and now["value"]:
             checked.append((sha, now["value"]))
     checked, new, old = checked[:limit], [], []
+    tool.stop = job.stopped
     job.say(f"Trying {tool.name}", 0, len(checked))
     alike = lambda x, y: difflib.SequenceMatcher(None, " ".join(x.split()), " ".join(y.split()), autojunk=False).ratio()  # noqa: E731
     try:
@@ -283,6 +358,8 @@ def compare(job, a, what: str, name: str, limit: int = 50, *, online: bool = Fal
             row = a.db.execute("SELECT type, pages, name FROM items WHERE sha=?", (sha,)).fetchone()
             try:
                 offers = [o for o in _ask(tool, a, sha, row) if o["kind"] == kind]
+            except InterruptedError:
+                raise
             except (OSError, outside.ToolProblem):
                 offers = []
             new.append(alike(offers[0]["value"], right) if offers else 0.0)

@@ -26,7 +26,7 @@ const partsList = (() => {
     if (yes) { await ask('parts/keep'); await draw(); }
   }
   function originals(parts, busy) {
-    const all = parts.filter((p) => p.checked), gone = all.filter((p) => !p.kept);
+    const all = parts.filter((p) => p.checked && (p.needed || p.state !== 'missing')), gone = all.filter((p) => !p.kept);
     return el('div', { class: 'item', id: 'originals' }, el('div', { class: 'what' }, el('span', { class: 'h' }, 'Original files'), el('p', {}, 'For repairing a part, or setting up another drive, without the internet')),
       gone.length ? pill('warn', '!', `${all.length - gone.length} of ${all.length} kept`) : pill('ok', '\u2713', 'all kept on this drive'), button(gone.length ? 'Keep them' : 'Check them', () => keep(gone), gone.length ? '' : 'quiet', { disabled: busy, 'aria-label': gone.length ? 'Keep the original files' : 'Check the original files' }));
   }
@@ -34,7 +34,7 @@ const partsList = (() => {
   function row(p, busy) {
     const versions = [p.here ? `Version ${p.here}` : null, p.tested && p.tested !== p.here ? `KinFolio was tested with ${p.tested}` : null, p.next ? `${p.next} is ready` : null].filter(Boolean).join('. ');
     return el('div', { class: 'item', 'data-part': p.name }, el('div', { class: 'what' }, el('span', { class: 'h' }, p.title), el('p', {}, p.for), el('p', { class: 'muted small' }, [versions, p.licence, p.source && p.source.replace(/^https:\/\/|\/$/g, '')].filter(Boolean).join('. ')),
-      p.problem ? el('p', { class: 'error small' }, p.problem) : null, !p.checked && p.state !== 'here' ? el('p', { class: 'muted small' }, p.why_not) : null), pill(...(SAYS[p.state] || SAYS['not known'])),
+      p.problem ? el('p', { class: 'error small' }, p.problem) : null, !p.checked && p.state !== 'here' ? el('p', { class: 'muted small' }, p.why_not) : null), pill(...(p.apart && p.state === 'missing' ? SAYS['not checked'] : SAYS[p.state] || SAYS['not known'])),
     wants(p) ? button(p.state === 'missing' ? 'Get it' : p.state === 'failed' ? 'Try again' : 'Update', () => get([p]), '', { disabled: busy, 'aria-label': `${p.state === 'missing' ? 'Get' : 'Update'} ${p.title}` }) : null,
     p.state === 'here' && p.kept && !p.next ? button('Repair', () => get([p]), 'quiet', { disabled: busy, 'aria-label': `Repair ${p.title}` }) : null,
     p.next ? button('Don\u2019t use it', async () => { await ask('parts/back', { name: p.name }); await draw(); }, 'quiet', { disabled: busy, 'aria-label': `Don\u2019t use the new ${p.title}` })
@@ -45,7 +45,7 @@ const partsList = (() => {
     const mine = ++turn; clearTimeout(timer);
     let now; try { now = await ask('parts/list'); } catch (e) { if (mine === turn) $('parts').replaceChildren(el('h3', {}, 'Parts from others'), el('p', { class: 'error' }, e.message)); return; }
     if (mine !== turn) return;
-    const { work, parts } = now, them = parts.filter(wants), needed = them.filter((p) => p.needed && p.state === 'missing');
+    const { work, parts } = now, them = parts.filter((p) => wants(p) && !(p.apart && p.state === 'missing')), needed = them.filter((p) => p.needed && p.state === 'missing');
     if (work && bar && bar.node.isConnected) bar.set(work);         // the same nodes stay, so that a press on Stop is never lost
     else {
       bar = work ? working(work) : null;

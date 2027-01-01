@@ -11,18 +11,22 @@ from kinfolio.core import paths, safe
 
 LONGEST = 600  # seconds for the details of one file
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+GENTLY = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 
 
 class ToolProblem(Exception):
     """A program could not do its work. The text says why."""
 
 
-def run(program: Path | None, arguments: list, data: bytes | None = None, timeout: float = 3600, stop=None) -> bytes:
-    """Run a program and return what it printed. Raises ToolProblem when it is missing or ends with an error."""
+def run(program: Path | None, arguments: list, data: bytes | None = None, timeout: float = 3600, stop=None, folder=None, gently: bool = False) -> bytes:
+    """Run a program and return what it printed. Raises ToolProblem when it is missing or ends with an error.
+
+    folder: where it starts. gently: other programs on the PC go first, for work of many minutes.
+    """
     if not program or not Path(program).exists():
         raise ToolProblem(f"{Path(program).name if program else 'A program'} is not on this drive")
     process = subprocess.Popen([str(program), *map(str, arguments)], stdin=subprocess.PIPE if data is not None else subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=HIDDEN)
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=folder, creationflags=HIDDEN | (GENTLY if gently else 0))
     waited = 0.0
     while True:
         try:

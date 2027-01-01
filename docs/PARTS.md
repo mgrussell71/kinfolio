@@ -1,10 +1,11 @@
 # The parts that others made
 
-For the person who looks after KinFolio, or an AI that helps them. KinFolio uses nine programs and sets of data that others made: NumPy, OpenCV, Pillow, pillow-heif, ExifTool, FFmpeg, two face models, the outlines of the map and Tesseract. The last two it can do without. They are on the drive, in `lib/` and `tools/`, and a copy of the drive brings them along. The list is `app/parts.json`.
+For the person who looks after KinFolio, or an AI that helps them. KinFolio uses programs and sets of data that others made: NumPy, OpenCV, Pillow, pillow-heif, ExifTool, FFmpeg, two face models, the outlines of the map, Tesseract and Whisper. The last three it can do without. They are on the drive, in `lib/` and `tools/`, and a copy of the drive brings them along. The list is `app/parts.json`.
 
 - **Without them KinFolio starts,** shows its pages and says what is missing. It can't add photos, make small pictures or find faces then. The family's archive never depends on them.
 - **Nothing is fetched by itself.** Under *Settings, Updates* you see each part, its version, how large it is and where it comes from. Only then you choose.
 - **Only versions on the list are offered.** What arrives must have exactly the size and the checksum (SHA-256) of the list, and must start, before it takes the place of the old one. The version before is kept, with *Back to* beside it.
+- **Large ones apart:** *Speech* (1.1 GB) and *Speech, faster* (0.7 GB, only for an NVIDIA graphics card) are fetched only with their own *Get it*, never with the others.
 - **"Nobody has checked yet"** means that an address or checksum was never tried. KinFolio refuses to fetch it.
 
 ## Get or update a part
@@ -16,7 +17,7 @@ For the person who looks after KinFolio, or an AI that helps them. KinFolio uses
 KinFolio keeps every file as its makers gave it, in `tools/originals/`, one folder for each part. A copy of the drive brings them along. With them a part can be put in again without the internet, also when its maker is gone.
 
 - **Repair:** *Settings*, *Updates*, *Repair* beside the part, and then *Restart now*.
-- **Parts that were here before KinFolio kept the files:** *Keep them* beside *Original files* fetches what is missing. Once all are there, *Check them* compares each with its checksum, and fetches a damaged one again.
+- **Parts that were here before KinFolio kept the files:** *Keep them* beside *Original files* fetches what is missing. A part that isn't needed and isn't on the drive is left out. Once all are there, *Check them* compares each with its checksum, and fetches a damaged one again.
 - **A new KinFolio without parts:** copy the folder `tools\originals` into it from another drive. *Get it* then takes everything from there.
 
 When a newer version of a part is fetched, its original takes the place of the older one.
@@ -60,6 +61,7 @@ NumPy and OpenCV belong together: a new OpenCV may ask for a newer NumPy. Update
 | `name`, `title`, `for` | Short name, the name on the page, and what it is for |
 | `version`, `checked`, `checked_by` | The version KinFolio was tested with, whether address and checksum were really tried, and how |
 | `needed` | `true`: KinFolio says "Not complete" without it |
+| `apart` | `true`: large, and not for everybody. It isn't offered together with the others |
 | `licence`, `source` | What its makers allow, and their own page |
 | `folder` | Where it goes: in `lib` or `tools`, never anywhere else |
 | `files` | Each file: `address` (https only), `bytes`, `sha256`, and either `unpack` (a .zip or .whl) or `as` (kept under this name). `take`: only these files from it, and their names here. `rename`: names that change |
