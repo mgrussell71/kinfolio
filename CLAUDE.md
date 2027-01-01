@@ -33,5 +33,6 @@ without any family details.
 ## Tests
 - The app: `runtime\python-3.13.17\python.exe -B -m unittest discover -s tests`
 - The core: `runtime\python-3.13.17\python.exe -B tests\core\run.py`
+- Before a push that changes `app/`: `runtime\python-3.13.17\python.exe -B tests\addresses.py` (does every part from others still come from its address?)
 
-Both need `lib/` and `tools/` (Settings, parts from others), which are not in Git.
+Both test runs need `lib/` and `tools/` (Settings, parts from others), which are not in Git.

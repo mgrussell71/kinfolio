@@ -87,6 +87,11 @@ def _get(app, ask):
     return app.parts.get(ask.get("names"))
 
 
+@call("keep")
+def _keep(app, ask):
+    return app.parts.keep()
+
+
 @call("stop")
 def _stop(app, ask):
     app.parts.stop()
@@ -252,6 +257,7 @@ def _sha256(file, stop: threading.Event) -> str:
     return found.hexdigest()
 
 
+BY_HAND = "The file in local/parts/by-hand isn't the one that KinFolio was tested with: its checksum is different."
 WRONG = "What arrived isn't the file that KinFolio was tested with: its {}. It was thrown away, and nothing was changed."
 
 
@@ -485,7 +491,8 @@ class Parts:
         else:
             state = "not known"
         return {**{n: part.get(n) for n in ("name", "title", "for", "source", "licence")}, "needed": bool(part.get("needed")), "here": here or None, "tested": tested, "state": state, "problem": problem,
-                "bytes": sum(f.get("bytes") or 0 for f in part["files"]) or None, "from": sorted({urlsplit(f["address"]).hostname for f in part["files"] if f.get("address")}), "checked": whole,
+                "bytes": sum(f.get("bytes") or 0 for f in part["files"]) or None, "from": sorted({"comes with KinFolio" if self._along(f) else "this drive" if self._kept(part, f) else urlsplit(f["address"]).hostname for f in part["files"] if f.get("address")}), "checked": whole,
+                "kept": bool(part["files"]) and all(self._along(f) or self._kept(part, f) for f in part["files"]),
                 "why_not": None if whole else self.why_not(part), "before": _read(self.folder / "before" / part["name"] / "part.json").get("version"), "next": ready.get("version")}
 
     @staticmethod
@@ -521,6 +528,15 @@ class Parts:
         self._begin(lambda: self._all(those), "Beginning", sum(f["bytes"] for p in those for f in p["files"]))
         return {"work": dict(self.work or {}) or None}
 
+    def keep(self) -> dict:
+        """See that the original file of every part is on this drive and undamaged, and fetch those that aren't. Nothing that is in use changes."""
+        those = [p for p in manifest(self.root) if self.one(p)["checked"]]
+        need = sum(f["bytes"] for p in those for f in p["files"] if not (self._along(f) or self._kept(p, f)))
+        if need > (free := shutil.disk_usage(self.root).free):
+            raise PartsError(f"There is not enough room on this drive: {need / 1e6:,.0f} MB is needed, and {free / 1e6:,.0f} MB is free.")
+        self._begin(lambda: self._all(those, self._keep), "Beginning", sum(f["bytes"] for p in those for f in p["files"]))
+        return {"work": dict(self.work or {}) or None}
+
     def _begin(self, do, text: str, total: int) -> None:
         with self.lock:
             if self.work:
@@ -549,14 +565,14 @@ class Parts:
                 self.halt.set()
                 self.work["text"] = "Stopping"
 
-    def _all(self, those: list[dict]) -> None:
+    def _all(self, those: list[dict], do=None) -> None:
         done = 0
         for part in those:
             self.problems.pop(part["name"], None)
         for part in those:
             name, size = part["name"], sum(f["bytes"] for f in part["files"])
             try:
-                self._one(part, done)
+                (do or self._one)(part, done)
             except Stopped:
                 self.problems[name] = "Stopped. What was fetched is kept, so it goes on from there."
                 break
@@ -574,7 +590,62 @@ class Parts:
 
     def _by_hand(self, file: dict) -> Path | None:
         """The same file, put on the drive by a person, in local/parts/by-hand. It is checked like any other."""
-        path = self.folder / "by-hand" / unquote(PurePosixPath(urlsplit(file["address"]).path).name)
+        return self._at(self.folder / "by-hand", file)
+
+    def _along(self, file: dict) -> Path | None:
+        """The same file, when it comes with KinFolio, in app/parts: for makers who take away their older versions. It is checked like any other."""
+        return self._at(self.root / "app" / "parts", file)
+
+    def _kept(self, part: dict, file: dict) -> Path | None:
+        """The same file, as it was fetched before. They are in tools/originals, so every copy of the drive has them, and needs nobody to put a part in again."""
+        return self._at(self.root / "tools" / "originals" / part["name"], file)
+
+    def _hold(self, part: dict, file: dict, path: Path) -> None:
+        """Keep this file, whose checksum is right, in tools/originals. One that a person put on the drive stays where it is."""
+        if self._along(file) or self._kept(part, file):
+            return
+        goal = self.root / "tools" / "originals" / part["name"] / unquote(PurePosixPath(urlsplit(file["address"]).path).name)
+        goal.parent.mkdir(parents=True, exist_ok=True)
+        if path.parent == self.folder / "fetch":
+            _patiently(lambda: os.replace(path, goal))
+        else:
+            half = goal.with_name(goal.name + ".part")
+            shutil.copyfile(path, half)
+            _patiently(lambda: os.replace(half, goal))
+
+    def _tidy(self, part: dict) -> None:
+        """The originals of a version that isn't on the list any more make way."""
+        folder, names = self.root / "tools" / "originals" / part["name"], {unquote(PurePosixPath(urlsplit(f["address"]).path).name) for f in part["files"]}
+        for old in folder.iterdir() if folder.is_dir() else ():
+            if old.is_file() and old.name not in names:
+                old.unlink(missing_ok=True)
+
+    def _keep(self, part: dict, before: int) -> None:
+        for file in part["files"]:
+            self._say(name=part["name"], text=f"Checking {part['title']}", done=before)
+            while True:
+                hand, here = self._by_hand(file), self._along(file) or self._kept(part, file)
+                if not here:
+                    self._say(text=f"Fetching {part['title']}")
+                path = here or hand or fetch(file, self.folder, self.halt, lambda n, at=before: self._say(done=at + n))
+                with open(path, "rb") as got:
+                    right = _sha256(got, self.halt) == file["sha256"]
+                if right:
+                    break
+                if here and here == self._along(file):
+                    raise PartsError(f"The copy of {part['title']} that comes with KinFolio is damaged. The next update brings a good one.")
+                if hand and not here:
+                    raise PartsError(BY_HAND)
+                path.unlink(missing_ok=True)
+                if not here:
+                    raise PartsError(WRONG.format("checksum is different"))
+            self._hold(part, file, path)
+            before += file["bytes"]
+        self._tidy(part)
+
+    @staticmethod
+    def _at(folder: Path, file: dict) -> Path | None:
+        path = folder / unquote(PurePosixPath(urlsplit(file.get("address") or "").path).name or "-")
         return path if path.is_file() and path.stat().st_size == file["bytes"] else None
 
     def _one(self, part: dict, before: int) -> None:
@@ -584,8 +655,14 @@ class Parts:
         self._say(name=name)
         for file in part["files"]:
             self._say(text=f"Fetching {title}", done=before)
-            hand = self._by_hand(file)
-            path = hand or fetch(file, self.folder, self.halt, lambda n, at=before: self._say(done=at + n))
+            hand, along, kept = self._by_hand(file), self._along(file), self._kept(part, file)
+            if kept and not hand and not along:
+                with open(kept, "rb") as got:
+                    if _sha256(got, self.halt) != file["sha256"]:
+                        kept = None
+                if not kept:            # damaged: a new one takes its place
+                    self._kept(part, file).unlink(missing_ok=True)
+            path = hand or along or kept or fetch(file, self.folder, self.halt, lambda n, at=before: self._say(done=at + n))
             before += file["bytes"]
             self._say(text=f"Checking {title}", done=before)
             goal = raw if part.get("make") else base
@@ -603,9 +680,11 @@ class Parts:
                             out.flush()
                             os.fsync(out.fileno())
             if not right:
+                if along and not hand:
+                    raise PartsError(f"The copy of {title} that comes with KinFolio is damaged. Nothing was changed. docs/PARTS.md says how to put it in by hand.")
                 if not hand:
                     path.unlink(missing_ok=True)
-                raise PartsError(WRONG.format("checksum is different") if not hand else "The file in local/parts/by-hand isn't the one that KinFolio was tested with: its checksum is different.")
+                raise PartsError(WRONG.format("checksum is different") if not hand else BY_HAND)
         if part.get("make"):
             self._say(text=f"Preparing {title}")
             self._make(part["make"], raw, base)
@@ -621,13 +700,20 @@ class Parts:
         if self.halt.is_set():
             raise Stopped
         self._say(text=f"Putting {title} in its place")
-        info = {"name": name, "version": part["version"], "entries": entries, "owns": part["owns"], "why": "get"}
+        info = {"name": name, "version": part["version"], "entries": entries, "owns": part["owns"], "why": "repair" if version_here(self.root, part) == part["version"] else "get"}
         self._drop(raw)
         _write(tree.parent / "part.json", info)
         ready = self.folder / "ready" / name
         self._drop(ready)
         _move(tree.parent, ready)
         self._fail(name, None)
+        try:
+            for file in part["files"]:
+                if path := self._by_hand(file) or next(iter((self.folder / "fetch").glob(f"{file['sha256']}.part")), None):
+                    self._hold(part, file, path)
+            self._tidy(part)
+        except OSError as problem:      # the part itself is fine
+            print(f"The original file of {title} could not be kept: {problem}", flush=True)
         for file in part["files"]:
             (self.folder / "fetch" / f"{file['sha256']}.part").unlink(missing_ok=True)
         if not any(_there(self.root, o) for o in part["owns"]):     # nothing gives way, so nothing can be in use
@@ -728,7 +814,7 @@ class Parts:
             for path in sorted((self.folder / "ready").glob("*/part.json")):
                 name, info = path.parent.name, _read(path)
                 part = known.get(name)
-                if not part or not info.get("entries") or not all(_inside(e) for e in info["entries"]) or info.get("why") == "get" and info.get("version") != part["version"]:
+                if not part or not info.get("entries") or not all(_inside(e) for e in info["entries"]) or info.get("why") in ("get", "repair") and info.get("version") != part["version"]:
                     self._drop(path.parent)         # KinFolio itself was updated since: this isn't the version that belongs to it any more
                 elif self._swap(part, info):
                     done.append(part)
@@ -798,7 +884,12 @@ class Parts:
             self._drop(self.folder / "before" / name)
         self._over()
         self._drop(self.folder / "ready" / name)
-        self._drop(self.folder / "before" / f"{name}.older")
+        older = self.folder / "before" / f"{name}.older"
+        if swap.get("why") == "repair" and swap["old"]:       # the same version, perhaps damaged: nobody wants that back
+            self._drop(self.folder / "before" / name)
+            if older.exists():
+                _move(older, self.folder / "before" / name)
+        self._drop(older)
         return True
 
     def _undo(self, name: str, swap: dict) -> None:

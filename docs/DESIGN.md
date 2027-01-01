@@ -493,6 +493,7 @@ Answered without `web/`, `core/`, `lib/` and `tools/`. `app/parts.json` is the l
 | `parts/list` | | `{"parts": [{"name", "title", "for", "needed", "here": version or null, "tested": version, "state", "bytes", "source", "from": [hosts], "licence", "checked", "why_not", "problem", "before": version or null, "next": version or null}], "work": {"name", "text", "done", "total"} or null, "restart": false}`. `state`: here, older, newer, missing, "after a restart", "not checked", failed, "not known" (a version that doesn't say which it is). `before`: kept, to go back to. `next`: ready for the restart |
 | `parts/get` | `names` | `{"work"}`: begins, after the page showed size and source. Refused with a sentence for a part that isn't `checked` |
 | `parts/stop` | | `{}` |
+| `parts/keep` | – | `{"work"}`: checks the original files in `tools/originals`, and fetches those that are missing or damaged |
 | `parts/back` | `name` | `{}`: the version before again, after a restart. When a new one still waits for the restart: that one is forgotten |
 
 ## 5. START HERE.html

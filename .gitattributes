@@ -3,5 +3,7 @@
 *.cmd text eol=crlf
 # The bundled Python is kept byte for byte
 runtime/** -text
+# Parts that come with KinFolio, byte for byte
+app/parts/** -text
 # The tests compare these byte for byte
 tests/samples/** -text

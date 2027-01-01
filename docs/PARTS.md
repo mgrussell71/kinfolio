@@ -12,6 +12,20 @@ For the person who looks after KinFolio, or an AI that helps them. KinFolio uses
 2. A part that was missing works at once. One that replaces another waits: press *Restart now*.
 3. Something is wrong with it: *Back to* the version before, and restart.
 
+## The original files
+KinFolio keeps every file as its makers gave it, in `tools/originals/`, one folder for each part. A copy of the drive brings them along. With them a part can be put in again without the internet, also when its maker is gone.
+
+- **Repair:** *Settings*, *Updates*, *Repair* beside the part, and then *Restart now*.
+- **Parts that were here before KinFolio kept the files:** *Keep them* beside *Original files* fetches what is missing. Once all are there, *Check them* compares each with its checksum, and fetches a damaged one again.
+- **A new KinFolio without parts:** copy the folder `tools\originals` into it from another drive. *Get it* then takes everything from there.
+
+When a newer version of a part is fetched, its original takes the place of the older one.
+
+## Parts that come with KinFolio
+The makers of ExifTool take an older version away as soon as there is a new one, so its address stops working within weeks. Its file therefore comes with KinFolio, in `app/parts/`, under the name that `address` ends with. *Get it* takes it from there, without internet, and checks it like any other. Changing ExifTool's version means putting the new file there and taking the old one out, besides changing the list. Its licence allows passing it on, and the file holds its source: ExifTool is written in Perl.
+
+Do the same for another part whose old versions disappear, if its licence allows it and the file is under 100 MB, the most GitHub accepts.
+
 ## An address doesn't work any more
 The file may still be somewhere else: another download page, an older drive, an internet archive. It doesn't matter where it comes from, because the checksum says whether it is the right one.
 
@@ -20,6 +34,9 @@ The file may still be somewhere else: another download page, an older drive, an 
 3. *Settings*, *Updates*, *Get it* or *Update*. KinFolio takes that file instead of the internet, and checks it in the same way.
 
 Another drive with KinFolio has the parts too. With KinFolio closed on both, copy its folders `lib` and `tools` over.
+
+## Before a release
+`runtime\python-3.13.17\python.exe -B tests\addresses.py` asks every address whether the file is still there, with the right size. It fetches nothing.
 
 ## Try a newer version
 Do this on a copy of the drive, never on the only one. All commands are for PowerShell, in the drive's own folder.

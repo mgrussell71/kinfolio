@@ -147,7 +147,7 @@ class Case(unittest.TestCase):
         return next(x for x in (p or Parts(self.root)).list()["parts"] if x["name"] == name)
 
     def tree(self) -> dict:
-        return {f.relative_to(self.root).as_posix(): f.read_bytes() for f in self.root.rglob("*") if f.is_file() and f.relative_to(self.root).parts[0] in ("lib", "tools")}
+        return {f.relative_to(self.root).as_posix(): f.read_bytes() for f in self.root.rglob("*") if f.is_file() and f.relative_to(self.root).parts[0] in ("lib", "tools") and "originals" not in f.parts}
 
     def whole(self) -> str:
         """The version that is in its place, when every file is of that one."""
@@ -329,6 +329,102 @@ class Getting(Case):
         self.assertEqual(self.now(p)["here"], "1.0")
         self.assertTrue(list((self.root / "local" / "parts" / "fetch").iterdir()))
         p.stop()        # nothing to stop: fine
+
+    def test_it_comes_with_kinfolio(self):
+        """Some makers take away their older versions. Then the file is in app/parts, and nobody is asked for it."""
+        self.entry(toy(), way="gone")
+        along = self.root / "app" / "parts"
+        along.mkdir()
+        (along / "toy-2.0.zip").write_bytes(toy()[:-1] + b"x")
+        self.refused("is damaged")
+        (along / "toy-2.0.zip").write_bytes(toy())
+        self.assertEqual(self.now(Parts(self.root))["from"], ["comes with KinFolio"])
+        self.assertEqual(self.get()["state"], "here")
+        self.assertEqual(self.server.asked, [])
+        self.assertTrue((along / "toy-2.0.zip").exists(), "it stays, for the next drive")
+
+    def original(self, data: bytes | None = None) -> Path:
+        path = self.root / "tools" / "originals" / "toy" / "toy-2.0.zip"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if data is not None:
+            path.write_bytes(data)
+        return path
+
+    def test_the_original_is_kept_and_repairs_without_the_internet(self):
+        self.entry(toy())
+        kept = self.original()
+        (kept.parent / "toy-1.0.zip").write_bytes(b"older")
+        self.assertFalse(self.now()["kept"])
+        self.assertTrue(self.get()["kept"])
+        self.assertEqual([f.name for f in kept.parent.iterdir()], ["toy-2.0.zip"], "the older one made way")
+        self.assertEqual(kept.read_bytes(), toy())
+        asked = len(self.server.asked)
+        (self.root / "lib/toy/data.txt").write_bytes(b"damaged")
+        self.assertEqual(self.now()["from"], ["this drive"])
+        self.assertEqual(self.get()["state"], "after a restart")
+        Parts(self.root).settle()
+        self.assertEqual((self.whole(), self.now()["before"]), ("new", None), "nobody is offered the damaged one")
+        self.assertEqual(len(self.server.asked), asked)
+
+    def test_a_repair_keeps_the_version_before(self):
+        self.here("1.0")
+        self.entry(toy())
+        for _ in range(2):
+            self.get()
+            Parts(self.root).settle()
+            self.assertEqual((self.whole(), self.now()["before"]), ("new", "1.0"))
+        Parts(self.root).back("toy")
+        Parts(self.root).settle()
+        self.assertEqual(self.whole(), "old")
+
+    def test_a_new_drive_with_only_the_originals(self):
+        self.entry(toy(), way="gone")
+        self.original(toy())
+        self.assertEqual(self.get()["state"], "here")
+        self.assertEqual(self.server.asked, [])
+
+    def test_a_damaged_original_is_fetched_again(self):
+        self.entry(toy())
+        kept = self.original(toy()[:-1] + b"x")
+        self.assertEqual(self.get()["state"], "here")
+        self.assertEqual(kept.read_bytes(), toy())
+
+    def keep(self) -> dict:
+        p = Parts(self.root)
+        p.keep()
+        p.thread.join(60)
+        self.assertEqual((p.work, p.running), (None, {}))
+        return self.now(p)
+
+    def test_keep_the_originals_of_what_is_here_already(self):
+        self.here("2.0")
+        self.entry(toy())
+        before, kept = self.tree(), self.original()
+        now = self.keep()
+        self.assertEqual((now["kept"], now["problem"], now["state"]), (True, None, "here"))
+        self.assertEqual((kept.read_bytes(), self.tree()), (toy(), before))
+        asked = len(self.server.asked)
+        self.keep()
+        self.assertEqual(len(self.server.asked), asked, "a good one isn't fetched again")
+        kept.write_bytes(toy()[:-1] + b"x")
+        self.assertTrue(self.keep()["kept"])
+        self.assertEqual(kept.read_bytes(), toy())
+
+    def test_keep_says_why_not(self):
+        self.here("2.0")
+        self.entry(toy(), way="gone")
+        now = self.keep()
+        self.assertFalse(now["kept"])
+        self.assertIn("any more", now["problem"])
+        self.assertEqual(now["state"], "here")
+
+    def test_what_comes_along_is_what_the_list_says(self):
+        known = {f["address"].rsplit("/", 1)[-1]: f for p in parts.manifest(ROOT) for f in p["files"] if f.get("address")}
+        files = list((ROOT / "app" / "parts").iterdir())
+        self.assertIn("exiftool", " ".join(f.name for f in files))
+        for file in files:
+            self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), known[file.name]["sha256"], file.name)
+            self.assertLess(file.stat().st_size, 100_000_000, "GitHub takes no larger file")
 
     def test_put_in_by_hand(self):
         entry = self.entry(toy(), way="gone")
