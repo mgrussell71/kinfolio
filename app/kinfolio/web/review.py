@@ -1,5 +1,5 @@
 """What waits for a person: suggestions, and answers to be settled."""
-from kinfolio.core import edtf, facts, ids, search
+from kinfolio.core import edtf, facts, gedcom, ids, search
 from kinfolio.core.ids import ARCHIVE
 from kinfolio.web import CoreError, call
 from kinfolio.web.items import says
@@ -12,7 +12,7 @@ FROM = {"faces": "looks like faces that have this name", "gps": "from the positi
 @call("review/counts")
 def counts(k, ask):
     found = search.review_counts(k.a)
-    return {"suggested": found[facts.SUGGESTED], "settle": found[facts.SETTLE], "unnamed": k.a.db.execute("SELECT count(*) FROM faces WHERE who IS NULL").fetchone()[0], "groups": None, "alone": len(k.tree().alone())}
+    return {"suggested": found[facts.SUGGESTED], "settle": found[facts.SETTLE], "unnamed": k.a.db.execute("SELECT count(*) FROM faces WHERE who IS NULL").fetchone()[0], "groups": None, "alone": len(k.tree().alone()), "tree": sum(len(x) for x in k.keep("tree asks", lambda: gedcom.waiting(k.a)).values())}
 
 
 @call("review/list")

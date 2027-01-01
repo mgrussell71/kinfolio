@@ -52,6 +52,15 @@ def gedcom(newer: bool = False) -> str:
     return "\n".join([*out, "0 TRLR", ""])
 
 
+def cleaned() -> tuple[str, str]:
+    """(before, after) of a clean-up in the other program: Theo was there twice, once with wrong parents and a wrong death, four people are gone, and Ida has another birthday."""
+    before = gedcom().replace("0 TRLR", "0 @I90@ INDI\n1 NAME Theodor /Marsh/\n1 SEX M\n1 BIRT\n2 DATE 1938\n1 DEAT\n2 DATE 1999\n1 FAMC @F1@\n0 TRLR").replace("0 @F1@ FAM", "0 @F1@ FAM\n1 CHIL @I90@")
+    gone, blocks = {"@I90@", *(f"@I{list(PEOPLE).index(k) + 1}@" for k in ("felix", "nina", "grace"))}, before.split("\n0 ")
+    after = "\n0 ".join(b for b in blocks if b.split(" ")[0] not in gone)
+    after = "\n".join(line for line in after.split("\n") if line.split(" ")[-1] not in gone)
+    return before, after.replace("2 DATE 14 JUN 1936", "2 DATE 16 JUN 1937")
+
+
 def write(samples: Path) -> None:
     """The two files, where they are missing. Several tests may do this at the same moment, so each file arrives whole."""
     for name, newer in (("family/Family tree/vale and marsh.ged", False), ("later/vale and marsh 2021.ged", True)):

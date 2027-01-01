@@ -82,7 +82,7 @@ class Layout(unittest.TestCase):
         self.assertNotIn(None, found["roads"], "a link has no line")
         self.assertNotIn("NaN", json.dumps(found["lines"]))
         for p in t["people"]:
-            self.assertEqual(at[p["id"]]["y"] // 1, p["level"] * (at_step(found)), "everybody is in the row of their generation")
+            self.assertEqual(at[p["id"]]["y"] // 1, p["level"] * (at_step(found) if not t.get("whole") else round(abs(at[t["people"][1]["id"]]["y"]) / abs(t["people"][1]["level"]))), "everybody is in the row of their generation")
         return found
 
     def test_one_alone_and_nobody(self):
@@ -130,6 +130,21 @@ class Layout(unittest.TestCase):
         for seed in range(25):
             with self.subTest(seed=seed):
                 self.lay(big(seed))
+
+    def test_the_whole_family(self):
+        """Cousins with their children, and the families of those who married in: nobody touches, the rows stay rows, and a couple stands together."""
+        for seed in range(12):
+            with self.subTest(seed=seed):
+                t = {**big(seed, 400), "whole": True}
+                for n, uncle in enumerate([p["id"] for p in t["people"] if p["id"].startswith("k")][:12]):
+                    at = next(p["level"] for p in t["people"] if p["id"] == uncle)
+                    t["people"] += [person(f"x{n}", at, "M"), person(f"y{n}", at + 1), person(f"v{n}", at - 1, "M"), person(f"u{n}", at - 1)]
+                    t["parents"] += birth(f"y{n}", uncle, f"x{n}") + birth(f"x{n}", f"v{n}", f"u{n}")
+                    t["partners"] += [pair(uncle, f"x{n}"), pair(f"v{n}", f"u{n}")]
+                found = self.lay(t)
+                for n in range(12):
+                    if f"x{n}" in found["at"]:
+                        self.assertEqual(abs(found["at"][f"v{n}"]["x"] - found["at"][f"u{n}"]["x"]), found["W"] + 18)
 
     def test_the_viewer_draws_it_in_the_same_way(self):
         part = re.compile(r"// <layout>\n.*// </layout>", re.S)

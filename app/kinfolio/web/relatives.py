@@ -1,9 +1,10 @@
 """The family tree: the people around someone, the list of everybody, and family tree files."""
-from kinfolio.core import family, gedcom, safe, search
+from kinfolio.core import edtf, family, gedcom, safe, search
 from kinfolio.web import CoreError, call
-from kinfolio.web.people import card, change, fact_value, named, new_person, page_of, subject, text_of
+from kinfolio.web.people import DATES, card, change, fact_value, learn, named, new_person, page_of, subject, text_of
 
 MOST = 160   # people drawn at once
+WHOLE = 5000   # and with the whole family
 
 
 def start(k) -> str | None:
@@ -18,7 +19,8 @@ def start(k) -> str | None:
 
 @call("tree/around")
 def around(k, ask):
-    """The people around one person: `up` generations before, `down` after, with partners, brothers and sisters. The page draws it."""
+    """The people around one person: `up` generations before, `down` after, with partners, brothers and sisters. The page draws it.
+    whole: everybody who is linked to this person in any way."""
     tree = k.tree()
     focus = k.root_of(ask["person"]) if ask.get("person") else start(k)
     if not focus and not ask.get("person"):
@@ -36,7 +38,12 @@ def around(k, ask):
         level.update(dict.fromkeys(new, at))
         return new
 
-    take(tree.partners.get(focus, ()), 0)
+    whole = bool(ask.get("whole"))
+    if whole:
+        level = tree.everybody(focus)
+        cut, level, up, down = len(level) > WHOLE, dict(list(level.items())[:WHOLE]), 0, 0
+    else:
+        take(tree.partners.get(focus, ()), 0)
     waiting = [focus]
     for step in range(1, up + 1):
         waiting = take([q for p in waiting for q in tree.parents.get(p, ())], -step)
@@ -46,7 +53,7 @@ def around(k, ask):
         take([q for p in waiting for q in tree.partners.get(p, ())], step)
     if up:
         take(tree.siblings(focus), 0)
-    if ask.get("wide"):     # the brothers and sisters of parents and grandparents too
+    if ask.get("wide") and not whole:     # the brothers and sisters of parents and grandparents too
         for p in [p for p, at in level.items() if at < 0]:
             take(tree.siblings(p), level[p])
     hidden = lambda those: sum(1 for p in those if p not in level)  # noqa: E731
@@ -55,7 +62,7 @@ def around(k, ask):
     return {"focus": focus, "people": people, "parents": [{"child": c, "parent": p, "how": how} for c in level for p, how in tree.parents.get(c, {}).items() if p in level],
             "partners": [{"a": a, "b": b, **{n: link.get(n) for n in ("kind", "from", "to", "ended")}} for a in level for b, link in tree.partners.get(a, {}).items() if b in level and a < b],
             "siblings": [{"a": a, "b": b} for a in level for b in sorted(tree.sibs.get(a, ())) if b in level and a < b],
-            "cut": cut, "total": len(tree.people)}
+            "cut": cut, "whole": whole, "total": len(tree.people)}
 
 
 @call("tree/alone")
@@ -129,10 +136,65 @@ def tree_bring(k, ask):
     if not a.item(sha) or not a.original(sha):
         raise CoreError("That file is not in the archive.")
 
+    me, into = k.me, ask.get("into") or None
+
     def bring(job):
         job.say("Reading the family tree")
-        return gedcom.bring_in(a, sha, by=by)
+        return gedcom.bring_in(a, sha, by=by, me=me, into=into)
     return k.jobs.add("Bringing in the family tree", bring, kind="tree", page="#tree", doing="bringing in a family tree")
+
+
+@call("tree/look")
+def tree_look(k, ask):
+    """What tree/bring would do with this file. Nothing is changed."""
+    found = gedcom.bring_in(k.a, ask.need("sha"), by=k.by, me=k.me, into=ask.get("into") or None, look=True)
+    now = k.a.db.execute("SELECT count(*) FROM entities WHERE type='person' AND data LIKE ?", (f'%"gedcom:{found["tree"]}"%',)).fetchone()[0]
+    return {**found, "before": now}
+
+
+SAYS = {"name": "Name", "given": "First names", "family_name": "Family name", "sex": "Sex", "born": "Born", "born_place": "Born in", "died": "Died", "died_place": "Died in", "note": "Note"}
+
+
+@call("tree/asks")
+def tree_asks(k, ask):
+    """What newer family tree files left to answer: people who aren't in the file any more, and answers that differ from a person's."""
+    limit, offset = page_of(ask, 60, 300)
+    found = gedcom.waiting(k.a)
+    left, changed = found["left_out"], found["changed"]
+    say = lambda c, v: edtf.words(v) if c["kind"] in DATES else ({"F": "woman", "M": "man"}.get(v, v) if c["kind"] == "sex" else str(v))  # noqa: E731
+    return {"left_out": [{**card(k, x["id"]), "work": gedcom.own_work(k.a, x["id"]), "maybe": card(k, x["maybe"]) if x["maybe"] in k.tree().people else None} for x in left[offset:offset + limit]],
+            "changed": [{"person": card(k, k.root_of(c["person"])), "about": c["person"], "kind": c["kind"], "label": SAYS[c["kind"]], "value": c["value"], "file": say(c, c["value"]), "mine": say(c, c["mine"])} for c in changed[offset:offset + limit]],
+            "total": {"left_out": len(left), "sure": sum(x["sure"] for x in left), "changed": len(changed)}}
+
+
+@call("tree/answer")
+def tree_answer(k, ask):
+    """do: join, keep or drop for somebody who was left out (`person`); mine or file for a different answer (`person` and `kind`). `all`: for everybody who waits (join: who has a match with the same close relative)."""
+    do, every, found, picks = ask.need("do"), bool(ask.get("all")), gedcom.waiting(k.a), []
+    if do in ("join", "keep", "drop"):
+        those = [x for x in found["left_out"] if every or x["id"] == ask.need("person")]
+        if do == "join":
+            tree = k.tree()
+            fits = lambda x, y: y and y != x and x not in tree.ancestors(y) and y not in tree.ancestors(x)  # noqa: E731
+            pairs = [(x["id"], (x["maybe"] if x["sure"] else None) if every else k.root_of(ask.get("with")) or x["maybe"]) for x in those]
+            pairs = [(x, y) for x, y in pairs if fits(x, y)]
+            if not pairs:
+                raise CoreError("These two can't be joined.")
+            done = gedcom.joined(k.a, pairs, by=k.by)
+            learn(k)
+            return {**done, "answered": len(pairs)}
+        else:
+            picks = [{"about": x["id"], "kind": "is", "value": "person", "no": do == "drop", "replace": True} for x in those]
+            words, count = "stay in the tree" if do == "keep" else "dropped from the tree", len(those)
+    elif do in ("mine", "file"):
+        those = [c for c in found["changed"] if every or (c["person"], c["kind"]) == (ask.need("person"), ask.need("kind"))]
+        picks = [{"about": c["person"], "kind": c["kind"], "value": c["value"], "no": do == "mine", "replace": do == "file"} for c in those]
+        words, count = "answers kept" if do == "mine" else "answers from the family tree file", len(those)
+    else:
+        raise CoreError("Choose join, keep, drop, mine or file.")
+    if not picks:
+        raise CoreError("That was answered already. Look at the page again.")
+    return {**change(k, picks, f"{count} {words}"), "answered": count}
 
 
 # ---- drawing links by hand ---------------------------------------------------------------------------------------------

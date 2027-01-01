@@ -9,10 +9,30 @@
   const problems = (those, title) => (those && those.length ? el('details', { open: those.length < 6 }, el('summary', {}, title), el('ul', { class: 'problems' }, those.slice(0, 200).map((p) => el('li', {}, el('b', {}, p.file || p.name || p.path || p.sha || ''), ` ${p.why || ''}`)))) : null);
   window.problemList = problems;
 
+  const namesOf = (title, those) => el('details', {}, el('summary', {}, title), el('p', { class: 'muted small' }, those.slice(0, 300).map((p) => p.name || 'No name').join(', ') + (those.length > 300 ? ` and ${(those.length - 300).toLocaleString()} more` : '')));
+
+  // First what would happen. Returns { into } to go on with, or nothing.
+  async function bringDialog(t, into) {
+    const r = await ask('tree/look', { sha: t.sha, into }), other = !r.newer && r.trees[0];
+    if (!r.newer && !other) return {};
+    const gone = r.dropped.length + r.left_out.length, numbers = r.newer && gone > r.before * .25 && r.new > r.people * .25;
+    const most = r.newer && !numbers && r.dropped.length + r.left_out.length > r.before * .3, line = (n, words) => (n ? el('li', {}, el('b', {}, n.toLocaleString()), ` ${words}`) : null);
+    const go = await dialog(r.newer ? 'Update your family tree?' : 'A new family tree?', (close) => (r.newer ? [
+      el('p', {}, `This file has ${many(r.people, 'person', 'people')}. Your tree has ${r.before.toLocaleString()} from the earlier file.`),
+      el('ul', {}, line(r.new, 'new'), line(r.changed, 'with changes'), line(r.dropped.length, 'dropped: not in this file any more'), line(r.left_out.length, 'not in this file any more, but you worked on them: you will be asked'), line(r.clashes, r.clashes === 1 ? 'answer that differs from yours: you will be asked' : 'answers that differ from yours: you will be asked')),
+      r.dropped.length ? namesOf('Who is dropped?', r.dropped) : null,
+      numbers ? el('div', { class: 'note warn' }, pill('warn', '!', 'Many people are both new and gone'), ' Perhaps the other program gave everybody a new number, and KinFolio doesn\u2019t know them again. Better cancel, and export from the same tree as before.') : null,
+      most ? el('div', { class: 'note warn' }, pill('warn', '!', 'That is a large part of your tree'), ' Is this the whole family tree, and not only one branch?') : null,
+      el('p', { class: 'muted' }, 'People you added yourself stay. You can take it all back afterwards.'), el('div', { class: 'row' }, button('Update the tree', () => close('yes'), 'change'), button('Cancel', () => close()))]
+      : [el('p', {}, `KinFolio doesn\u2019t recognise this as a newer version of \u201C${other.name}\u201D: too few people are the same.`), el('div', { class: 'row' }, button('It replaces that one', () => close('into'), 'change'), button('It is another family', () => close('yes')), button('Cancel', () => close()))]));
+    return go === 'into' ? bringDialog(t, other.id) : go ? { into } : undefined;
+  }
+
   // What a family tree file changed, with its undo, and people who are now there twice
   function treeReport(r) {
     const box = el('div', { class: 'note ok' }, pill('ok', '\u2713', r.newer ? 'The newer family tree is in' : 'The family tree is in'), el('p', {}, [many(r.people, 'person', 'people'), many(r.families, 'family', 'families'), r.new ? `${r.new.toLocaleString()} new` : '', r.changed ? `${r.changed.toLocaleString()} changed` : ''].filter(Boolean).join(', '), '. Your tags and stories stayed as they were.'),
-      r.no_longer && r.no_longer.length ? el('p', { class: 'muted' }, `${many(r.no_longer.length, 'person', 'people')} not in the newer file any more; they stay in your tree.`) : null,
+      r.dropped.length ? namesOf(`${many(r.dropped.length, 'person', 'people')} dropped: not in the newer file any more`, r.dropped) : null,
+      r.left_out.length || r.clashes ? el('p', {}, el('b', {}, `${(r.left_out.length + r.clashes).toLocaleString()} to check`), ': you worked on these yourself. ', link('Check them', 'review', ['tree'], null, 'go')) : null,
       (r.same_name || []).map((s) => { const line = el('div', { class: 'row' }, el('span', {}, el('b', {}, s.name), ' is there twice: once made by hand, once from the file.'), button('The same person: join them', async () => { const done = await ask('person/join', { extra: s.extra, keep: s.keep }); line.replaceChildren(pill('ok', '\u2713', `${s.name} is one person now`)); undoNotice(`${s.name} is one person now`, done.batch); live.look(); }, 'change small'), button('Two people', () => line.remove(), 'small')); return line; }),
       el('div', { class: 'row' }, link('See the tree', 'tree', [], null, 'go'), r.batch ? button('Take it out again', async () => { await undoBatch(r.batch); box.replaceChildren('The family tree was taken out again.'); live.look(); }, 'undo') : null));
     return box;
@@ -60,11 +80,11 @@
         if (c.items) ask('groups/offers', { limit: 20 }).then((g) => { const it = card(g.groups.length, g.groups.length === 1 ? 'group to tag at once' : 'groups to tag at once', 'groups', [], 'Same day, place or folder'); if (it) offered.replaceWith(it); }).catch(() => {});
         const open = files.trees, tree = (t) => {
           const line = el('div', { class: 'item' }, el('div', { class: 'what' }, el('b', {}, t.name), el('p', { class: 'muted small' }, t.problem || [t.people ? many(t.people, 'person', 'people') : '', t.families ? many(t.families, 'family', 'families') : '', t.brought ? `in your tree since ${day(t.brought)}` : 'not in your tree yet'].filter(Boolean).join(', '))),
-            t.problem ? pill('bad', '\u2715', 'can\u2019t be read') : button(t.brought ? 'Bring it in again' : 'Bring it in', async () => { if (t.brought && !(await sure('Bring it in again?', 'What the file says is read again. Your own corrections, tags and stories stay.', 'Bring it in'))) return; const j = await follow(await ask('tree/bring', { sha: t.sha })); if (j && j.result) { brought.replaceChildren(treeReport(j.result)); live.look(); } }, t.brought ? '' : 'change'));
+            t.problem ? pill('bad', '\u2715', 'can\u2019t be read') : button(t.brought ? 'Bring it in again' : 'Bring it in', async () => { const how = await bringDialog(t); if (!how) return; const j = await follow(await ask('tree/bring', { sha: t.sha, ...how })); if (j && j.result) { brought.replaceChildren(treeReport(j.result)); live.look(); } }, t.brought ? '' : 'change'));
           return line;
         };
         if (open.some((t) => !t.brought && !t.problem)) nextUp.before(brought, trees);      // naming faces goes better with a tree: that comes first
-        trees.replaceChildren(...(open.length ? [el('section', {}, el('h2', {}, 'Family trees'), el('p', { class: 'muted' }, 'A newer file from the same program brings the tree up to date: people get new facts, and keep their tags.'), open.map(tree))] : [el('section', {}, el('h2', {}, 'Family trees'), el('p', {}, 'Have a tree in another program or on a website? Save it there as a GEDCOM file (.ged), and import the folder it is in. Then it shows here, with a button to bring it in.'))]));
+        trees.replaceChildren(...(open.length ? [el('section', {}, el('h2', {}, 'Family trees'), el('p', { class: 'muted' }, 'A newer file from the same program brings the tree up to date. Who isn\u2019t in it any more is dropped; where you did something yourself, you are asked first.'), open.map(tree))] : [el('section', {}, el('h2', {}, 'Family trees'), el('p', {}, 'Have a tree in another program or on a website? Save it there as a GEDCOM file (.ged), and import the folder it is in. Then it shows here, with a button to bring it in.'))]));
         before.replaceChildren(...(old.imports.length ? [el('section', {}, el('h2', {}, 'Added earlier'), old.imports.map((i) => el('div', { class: 'item' }, el('div', { class: 'what' }, link(i.name || 'A folder', 'find', [], { f: JSON.stringify({ import: i.id, pairs: false }) }), el('p', { class: 'muted small' }, [byType(i.by_type) || 'nothing new', day(i.at), i.by].filter(Boolean).join(', ')))))) ] : []));
       }
       const off = live.on(follows); follows(live.now); await live.look();

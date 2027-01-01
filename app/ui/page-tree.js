@@ -9,26 +9,31 @@
   // The drawing stays when the tree moves to somebody else (and when the page is left), so that the cards can glide to their new places.
   const world = el('div', { class: 'world' }), ink = svg('svg', { class: 'ink', 'aria-hidden': 'true' }), light = svg('g', { class: 'light' }), lines = svg('g', {}), cards = new Map();
   const view = el('div', { class: 'treeView', role: 'group' }, world);
-  const now = { t: null, plan: null, x: 0, y: 0, k: 1, zoomed: false, up: 2, down: 2, of: null, aim: null, closed: null, relations: new Map(), version: -1 };
+  const now = { t: null, plan: null, x: 0, y: 0, k: 1, zoomed: false, least: .2, up: 2, down: 2, of: null, aim: null, closed: null, relations: new Map(), version: -1 };
   ink.append(lines, light); world.append(ink);
 
   const say = (p) => [p.name || 'No name', yours(p), p.years, p.count ? many(p.count, 'item') : ''].filter(Boolean).join(', ');
-  const place = () => { world.style.transform = `translate(${now.x}px, ${now.y}px) scale(${now.k})`; view.classList.toggle('far', now.k < .87); };
+  const place = () => { world.style.transform = `translate(${now.x}px, ${now.y}px) scale(${now.k})`; view.classList.toggle('far', now.k < .87); view.classList.toggle('tiny', now.k < .3); ink.style.strokeWidth = Math.max(2, 1.3 / now.k); light.style.setProperty('--lit', Math.max(4, 3 / now.k)); };
   const glide = (on) => { view.classList.toggle('gliding', on && !calm()); };
 
   function zoom(by, cx = view.clientWidth / 2, cy = view.clientHeight / 2, smooth = true) {
-    const k = Math.min(1.6, Math.max(.2, now.k * by));
+    const k = Math.min(1.6, Math.max(now.least, now.k * by));
     glide(smooth); now.x = cx - ((cx - now.x) * k) / now.k; now.y = cy - ((cy - now.y) * k) / now.k; now.k = k; now.zoomed = true; place();
   }
   // Everybody in the window when that is readable; else the one in the middle, in the middle. all: also when it becomes small.
   function fit(all) {
     const { box, at, H } = now.plan, w = view.clientWidth, bar = 58, h = view.clientHeight - bar, pad = 18, focus = at.get(now.t.focus) || { x: 0, y: 0 };
     const whole = Math.min((w - pad * 2) / (box.r - box.l), (h - pad * 2) / (box.b - box.t));
-    if (!now.zoomed || all) now.k = Math.min(1, Math.max(all ? .2 : w < 600 ? .62 : .74, whole));
+    now.least = now.t.whole ? Math.min(.2, whole) : .2; all = all || (now.t.whole && !now.zoomed);
+    if (!now.zoomed || all) now.k = Math.min(1, Math.max(all ? now.least : w < 600 ? .62 : .74, whole));
     const wide = (box.r - box.l) * now.k <= w - 20, tall = (box.b - box.t) * now.k <= h - 20;
     now.x = wide ? w / 2 - ((box.l + box.r) / 2) * now.k : w / 2 - focus.x * now.k;
     now.y = tall ? h / 2 - ((box.t + box.b) / 2) * now.k : Math.min(pad - box.t * now.k, Math.max(h - pad - box.b * now.k, h * .5 - (focus.y + H / 2) * now.k));
     now.y += bar - 8; place();         // below the row of choices
+  }
+  function closer(id) {     // in the whole family: this person, large enough to read
+    const p = now.plan.at.get(id); glide(true); now.k = Math.max(now.k, .9); now.zoomed = true;
+    now.x = view.clientWidth / 2 - p.x * now.k; now.y = view.clientHeight / 2 - (p.y + now.plan.H / 2) * now.k; place(); aim(id);
   }
   function into(id) {      // a card that is reached with the keyboard comes into view
     const p = now.plan.at.get(id), { W, H } = now.plan, l = now.x + (p.x - W / 2) * now.k, t = now.y + p.y * now.k, r = l + W * now.k, b = t + H * now.k;
@@ -58,7 +63,7 @@
     light.replaceChildren(...path.slice(1).map((p, i) => now.plan.route(path[i].id, p.id)).filter(Boolean).map((d) => svg('path', { d })));
   }
 
-  const visit = (id) => { now.closed = null; now.wanted = id; if (id === route.parts[0]) readRoute(true); else go('tree', [id]); };
+  const visit = (id) => { now.closed = null; now.wanted = id; if (id === route.parts[0] && !route.query.whole) readRoute(true); else go('tree', [id]); };
   function more(p) {
     const b = [], add = (n, text, cls, fn) => { if (n) b.push(el('button', { type: 'button', class: `more ${cls}`, tabindex: -1, title: text, 'aria-label': `${text} of ${p.name}`, onclick: (e) => { e.stopPropagation(); fn(); } }, cls === 'up' ? '\u2191 ' : cls === 'down' ? '\u2193 ' : '+', n)); };
     const m = { parents: 0, children: 0, siblings: 0, partners: 0, ...p.more }, up = p.level === -now.up && now.up < 8, down = p.level === now.down && now.down < 8;
@@ -81,7 +86,7 @@
       link.draggable = false; c = { node, link }; cards.set(p.id, c); world.append(node);
     }
     c.p = p; c.link.href = address(p.ghost ? 'tree' : 'person', p.ghost ? [] : [p.id]); c.link.setAttribute('aria-label', say(p)); c.link.setAttribute('aria-describedby', 'treeKeys');
-    c.link.replaceChildren(...filled(p)); c.node.className = `kinSpot ${p.id === now.t.focus ? 'focus' : ''} ${p.ghost ? 'ghost' : ''} ${p.me ? 'me' : ''}`; c.node.replaceChildren(c.link, ...more(p));
+    c.link.replaceChildren(...filled(p)); c.node.className = `kinSpot ${p.id === now.t.focus ? 'focus' : ''} ${p.ghost ? 'ghost' : ''} ${p.me ? 'me' : ''}`; c.node.replaceChildren(c.link, ...(now.t.whole ? [] : more(p)));
     c.link.querySelectorAll('img').forEach((i) => { i.draggable = false; });
     return [c, fresh];
   }
@@ -186,12 +191,12 @@
     async draw(host, mine) {
       await live.ready();
       if (now.t && !mine.parts[0] && now.wanted === undefined) now.wanted = null;
-      const drawn = prefs.get('treeAs', 'drawing') === 'drawing', wide = !!prefs.get('treeWide');
+      const drawn = prefs.get('treeAs', 'drawing') === 'drawing', wide = !!prefs.get('treeWide'), whole = drawn && !!mine.query.whole;
       if (drawn && now.t && now.t.focus) host.append(view);      // the old drawing, until the new one is there
       const id = mine.parts[0] || null;
       if (id !== now.of) { now.up = 2; now.down = 2; now.of = id; }
       let t;
-      try { t = await ask('tree/around', { person: id || undefined, up: now.up, down: now.down, wide }); } catch (e) { view.remove(); throw e; }
+      try { t = await ask('tree/around', { person: id || undefined, up: now.up, down: now.down, wide, whole }); } catch (e) { view.remove(); throw e; }
       if (mine.gone) return undefined;
       view.remove();
       if (!t.focus) { now.t = null; await begin(host); return undefined; }
@@ -199,23 +204,26 @@
       if (now.version !== live.now.version) { now.relations.clear(); now.version = live.now.version; }
       if (!drawn && !mine.query.again) host.classList.add('asList');
       const bar = el('div', { class: 'treeBar' }, seg('Show the family', [['drawing', 'Tree'], ['list', 'List']], drawn ? 'drawing' : 'list', (v) => { prefs.set('treeAs', v); readRoute(true); }),
-        el('label', { class: 'row' }, el('input', { type: 'checkbox', checked: wide, onchange: (e) => { prefs.set('treeWide', e.target.checked ? 1 : 0); readRoute(true); } }), 'Aunts and uncles'),
+        whole ? button('Only the nearest', () => go('tree', mine.parts), 'small') : drawn && t.people.length < t.total ? button('The whole family', () => go('tree', mine.parts, { whole: 1 }), 'small') : null,
+        whole ? null : el('label', { class: 'row' }, el('input', { type: 'checkbox', checked: wide, onchange: (e) => { prefs.set('treeWide', e.target.checked ? 1 : 0); readRoute(true); } }), 'Aunts and uncles'),
         live.now.me && !middle.me ? button('Back to you', () => go('tree', []), 'small') : null);
-      const notes = [live.now.me ? null : el('p', {}, 'Who are you? Then everybody gets a word. ', button('Say who you are', () => whoDialog(), 'small')), t.cut ? el('p', {}, `This is a large family: ${t.people.length} of ${t.total.toLocaleString()} are drawn.`) : null].filter(Boolean);
+      const notes = [live.now.me ? null : el('p', {}, 'Who are you? Then everybody gets a word. ', button('Say who you are', () => whoDialog(), 'small')), t.cut ? el('p', {}, `This is a large family: ${t.people.length} of ${t.total.toLocaleString()} are drawn.`) : null,
+        whole && !t.cut && t.people.length < t.total ? el('p', {}, `${t.people.length.toLocaleString()} people. ${many(t.total - t.people.length, 'other person isn\u2019t', 'others aren\u2019t')} linked to them.`) : null].filter(Boolean);
       host.append(el('h1', { class: 'skip' }, `The family of ${middle.name || 'somebody without a name'}`), bar);
       if (notes.length) bar.append(el('div', { class: 'treeNotes' }, notes));
       if (!drawn) { asList(host, t); return undefined; }
 
-      if (!t.parents.some((l) => l.child === t.focus) && !middle.more.parents) {        // an empty place above: the tree asks to grow
+      if (!whole && !t.parents.some((l) => l.child === t.focus) && !middle.more.parents) {        // an empty place above: the tree asks to grow
         t.people.push({ id: '+parent', level: -1, name: 'Add a parent', years: '', ghost: async () => { if (await relativeDialog(middle, 'parent')) readRoute(true); } });
         t.parents.push({ child: t.focus, parent: '+parent', how: 'birth' });
       }
       const old = now.plan && now.t ? now.plan : null, side = el('aside', { class: 'sheet hidden', 'aria-label': 'Who this is' });
-      now.t = t; now.plan = layoutTree(t);
+      if (!!(now.t && now.t.whole) !== whole) now.zoomed = false;
+      now.t = t; now.plan = layoutTree(t); view.classList.toggle('many', t.people.length > 500);
       view.setAttribute('aria-label', `The family of ${middle.name}, as a drawing`);
-      host.append(el('div', { class: 'stage' }, el('div', { class: 'canvas' }, view, el('div', { class: 'zoom' }, button('\u2212', () => zoom(1 / 1.25), '', { 'aria-label': 'Smaller' }), button('+', () => zoom(1.25), '', { 'aria-label': 'Larger' }), button('Everybody', () => { glide(true); fit(true); })), el('p', { id: 'treeKeys', class: 'skip' }, 'Arrow keys go to parents, children and whoever stands beside. Enter opens their life, Space moves the tree to them, Home goes back to you.')), side));
+      host.append(el('div', { class: 'stage' }, el('div', { class: 'canvas' }, view, el('div', { class: 'zoom' }, button('\u2212', () => zoom(1 / 1.25), '', { 'aria-label': 'Smaller' }), button('+', () => zoom(1.25), '', { 'aria-label': 'Larger' }), whole ? button(middle.me ? 'Find me' : `Find ${first(middle)}`, () => closer(t.focus)) : null, button('Everybody', () => { glide(true); fit(true); })), el('p', { id: 'treeKeys', class: 'skip' }, 'Arrow keys go to parents, children and whoever stands beside. Enter opens their life, Space moves the tree to them, Home goes back to you.')), side));
       redraw = () => readRoute(true);
-      const open = (id || t.total < 3) && now.closed !== t.focus;
+      const open = !whole && (id || t.total < 3) && now.closed !== t.focus;
       if (open) { side.classList.remove('hidden'); side.append(face(middle, 'big'), el('h2', {}, middle.name)); }
       draw(t, old && [...old.at.keys()].some((k) => k === t.focus) ? old : null);
       if (!old) requestAnimationFrame(() => { if (!mine.gone) { glide(false); fit(); } });

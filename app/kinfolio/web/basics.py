@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 from kinfolio import dating, parts, pc
-from kinfolio.core import importer, safe, search
+from kinfolio.core import gedcom, importer, safe, search
 from kinfolio.web import CoreError, call, people
 
 
@@ -14,7 +14,7 @@ def status(k, ask):
         return answer
     me = k.me
     return {**answer, "me": {"id": me, "name": k.tree().people.get(me, {}).get("name", ""), "portrait": me in people.portraits(k)} if me else None,
-            "counts": k.keep("counts", lambda: {**_counts(k.a), "alone": len(k.tree().alone())}), "unfinished": importer.unfinished(k.a)}
+            "counts": k.keep("counts", lambda: {**_counts(k.a), "alone": len(k.tree().alone()) + sum(len(x) for x in gedcom.waiting(k.a).values())}), "unfinished": importer.unfinished(k.a)}
 
 
 def _counts(a) -> dict:

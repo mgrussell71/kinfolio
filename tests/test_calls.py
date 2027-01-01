@@ -120,6 +120,13 @@ class Family(unittest.TestCase):
         self.assertEqual(by["Ida Vale"]["more"]["siblings"], 2)
         self.assertIn("Walter Vale", {p["name"] for p in self.rig.ask("tree/around", wide=True)["people"]})
         self.assertEqual({p["level"] for p in self.rig.ask("tree/around", up=0, down=0)["people"]}, {0})
+        whole = self.rig.ask("tree/around", whole=True)
+        level = {p["name"]: p["level"] for p in whole["people"]}
+        self.assertTrue(whole["whole"] and not whole["cut"] and len(t["people"]) < len(whole["people"]) <= whole["total"])
+        self.assertEqual((level["Elena Marsh"], level["Ida Vale"], level["Walter Vale"], level["Iris Marsh"]), (0, -1, -1, 1))
+        shown = {p["id"] for p in whole["people"]}
+        self.assertTrue(all(link["child"] in shown and link["parent"] in shown for link in whole["parents"]))
+        self.assertEqual({n for p in whole["people"] for n in p["more"].values()}, {0}, "nobody is left out")
         with self.assertRaises(Refused) as no:
             self.rig.ask("tree/around", person="p-aaaaaaaaaaaaaaaa")
         self.assertEqual(no.exception.code, 400)

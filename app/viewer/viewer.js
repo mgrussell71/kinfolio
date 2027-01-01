@@ -3,7 +3,7 @@
 'use strict';
 
 // <layout>
-// t = { focus, people: [{ id, level, sex, born }], parents: [{ child, parent, how }], partners: [{ a, b, kind, ended }], siblings: [{ a, b }] (those whose parents nobody named) }
+// t = { focus, whole (everybody is in it, also cousins and in-laws), people: [{ id, level, sex, born }], parents: [{ child, parent, how }], partners: [{ a, b, kind, ended }], siblings: [{ a, b }] (those whose parents nobody named) }
 // -> { at: Map(id -> { x, y }) (the middle of the card's top), lines: [{ kind, d, how, x, y, pair }], route(a, b) (a path between parent and child, or partners), box: { l, t, r, b } }
 function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck = 34 } = {}) {
   const who = new Map(t.people.map((p) => [p.id, p])), at = new Map(), placed = new Set(), step = W + gap, row = (level) => level * (H + rise);
@@ -71,7 +71,28 @@ function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck 
     return block;
   }
 
-  const whole = who.has(t.focus) ? above(t.focus, 'both') : empty();
+  // The whole family: one block for each line of descent, from its oldest down. The next one hangs on somebody who has a place already, and comes as near as there is room.
+  function everybody() {
+    const all = empty(), taken = new Map(), x = new Map(), line = [];
+    const near = (id) => [...(up.get(id) || []).map((l) => l.parent), ...(mates.get(id) || []).map((m) => m.id), ...(beside.get(id) || []), ...(down.get(id) || []).map((l) => l.child)];
+    const oldest = (id) => { for (;;) { const p = (up.get(id) || []).map((l) => l.parent).filter((q) => free(q, level(id) - 1)); if (!p.length) return id; id = p.find((q) => up.has(q)) || p[0]; } };
+    const settle = (block, want) => {
+      const no = []; let dx = want, end = -Infinity, begin = 0;
+      for (const [n, e] of block.edge) for (const [l, r] of taken.get(n) || []) no.push([l - wide - e[1], r + wide - e[0]]);
+      no.sort((a, b) => a[0] - b[0]); no.push([Infinity, Infinity]);
+      for (const [l, r] of no) { if (l >= end) { if (want > begin && want < end) dx = want - begin < end - want ? begin : end; begin = l; end = r; } else end = Math.max(end, r); }
+      shift(block, dx); for (const [n, e] of block.edge) put(taken, n, e); for (const s of block.spots) { x.set(s[0], s[1]); line.push(s[0]); all.spots.push(s); }
+    };
+    settle(below(oldest(t.focus)), 0);
+    for (const id of line) for (const r of near(id)) if (!placed.has(r)) {
+      const block = below(oldest(r)), those = new Set(near(id)), xs = block.spots.filter((s) => those.has(s[0])).map((s) => s[1]);
+      settle(block, x.get(id) - (xs.length ? xs.reduce((a, b) => a + b) / xs.length : 0));
+    }
+    for (const s of all.spots) stretch(all, s[2], s[1] - W / 2, s[1] + W / 2);
+    return all;
+  }
+
+  const whole = !who.has(t.focus) ? empty() : t.whole ? everybody() : above(t.focus, 'both');
   // Whoever is left (somebody who is reached in another way) stands at the end of their row
   for (const p of t.people) if (!placed.has(p.id)) { const one = empty(); placed.add(p.id); spot(one, p.id, 0); join(whole, shift(one, room(whole, one, wide))); }
   // One person in two rows can't be; two cards on one spot can't be either: push apart what still touches
@@ -88,7 +109,7 @@ function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck 
     parents.forEach((ps) => { const how = birth ? 'birth' : those.find((l) => ps.includes(l.parent)).how, k = key(...ps) + how; if (!families.has(k)) families.set(k, { parents: ps, how, children: [] }); families.get(k).children.push(child); });
   }
   const neighbours = (a, b) => { const l = Math.min(at.get(a).x, at.get(b).x), r = Math.max(at.get(a).x, at.get(b).x), y = at.get(a).y; return y === at.get(b).y && ![...at.values()].some((p) => p.y === y && p.x > l && p.x < r); };
-  const bus = [], couples = new Map(), roads = new Map();
+  const bus = [], couples = new Map(), roads = new Map(), joined = new Set();
   const lane = (y, l, r) => { let n = 0; while (bus.some((b) => b.y === y && b.n === n && b.l < r + 6 && b.r > l - 6)) n++; bus.push({ y, l, r, n }); return n; };
   const couple = (a, b) => {
     const k = key(a, b); if (couples.has(k)) return couples.get(k);
@@ -98,10 +119,10 @@ function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck 
     else { const low = p.y + H + 9; made = { x: (p.x + q.x) / 2, y: low, d: `M${p.x} ${p.y + H}V${low}H${q.x}V${q.y + H}` }; }
     couples.set(k, made); return made;
   };
-  for (const l of t.partners) if (at.has(l.a) && at.has(l.b)) { const c = couple(l.a, l.b); lines.push({ kind: 'partner', d: c.d, ended: !!(l.ended || l.kind === 'divorced'), x: c.x, y: c.y, pair: [l.a, l.b] }); roads.set(key(l.a, l.b), c.d); }
+  for (const l of t.partners) if (at.has(l.a) && at.has(l.b)) { const c = couple(l.a, l.b); lines.push({ kind: 'partner', d: c.d, ended: !!(l.ended || l.kind === 'divorced'), x: c.x, y: c.y, pair: [l.a, l.b] }); roads.set(key(l.a, l.b), c.d); joined.add(key(l.a, l.b)); }
   for (const f of [...families.values()].sort((a, b) => a.children.length - b.children.length)) {
     const [a, b] = f.parents; let from;
-    if (f.parents.length > 1) { from = couple(a, b); if (!lines.some((l) => l.kind === 'partner' && key(...l.pair) === key(a, b))) lines.push({ kind: 'partner', d: from.d, only: true, x: from.x, y: from.y, pair: [a, b] }); } else from = { x: at.get(a).x, y: at.get(a).y + H };
+    if (f.parents.length > 1) { from = couple(a, b); if (!joined.has(key(a, b))) { joined.add(key(a, b)); lines.push({ kind: 'partner', d: from.d, only: true, x: from.x, y: from.y, pair: [a, b] }); } } else from = { x: at.get(a).x, y: at.get(a).y + H };
     const xs = [from.x, ...f.children.map((c) => at.get(c).x)], top = Math.min(...f.children.map((c) => at.get(c).y)), l = Math.min(...xs), r = Math.max(...xs), dx = f.how === 'birth' ? 0 : 14;
     const y = top - rise / 2 + 6 + lane(top, l, r) * 9 - 9 * (f.how !== 'birth');
     lines.push({ kind: 'family', how: f.how, d: `M${from.x} ${from.y}V${y}` + (r > l ? `M${l} ${y}H${r + (at.get(f.children[0]).x === r ? dx : 0)}` : '') + f.children.map((c) => `M${at.get(c).x + dx} ${y}V${at.get(c).y}`).join(''), pair: [...f.parents, ...f.children],
@@ -111,6 +132,8 @@ function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck 
       roads.set(key(p, c), `${start}V${y}H${at.get(c).x + dx}V${at.get(c).y}`);
     }
   }
+  const deep = Math.min(24, bus.reduce((n, b) => Math.max(n, b.n), 0));       // many bars between two rows: more room between the rows
+  if (t.whole && rise < 2 * (deep * 9 + 15)) return layoutTree(t, { W, H, gap, wide, neck, rise: 2 * (deep * 9 + 15) });
   for (const l of t.siblings || []) if (at.has(l.a) && at.has(l.b) && !(up.get(l.a) || []).some((x) => (up.get(l.b) || []).some((y) => y.parent === x.parent))) {      // brothers and sisters without a parent to hang from: a bar over both
     const p = at.get(l.a), q = at.get(l.b), y = Math.min(p.y, q.y) - 12, d = `M${p.x} ${p.y}V${y}H${q.x}V${q.y}`;
     lines.push({ kind: 'sibling', how: 'birth', d, x: (p.x + q.x) / 2, y, pair: [l.a, l.b] }); roads.set(key(l.a, l.b), d);

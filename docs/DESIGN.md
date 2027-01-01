@@ -152,6 +152,8 @@ Shows the family drawn around one person: ancestors above, descendants below, pa
   latest photos, **See her life**, and *Add a relative* (parent, partner, child, brother or sister).
 - A card says how many more there are (`more`); a small button on it opens them (`up`/`down` one higher, or that person in the middle). A link that isn't by birth is dashed and has its word (adopted, step, foster).
   A partner who is a former one has a broken line. Everybody with the same relationship line back to you is lit when a card is pointed at or focused (`tree/relation` gives the path).
+- **The whole family** (`#tree/<person>?whole=1`): everybody who is linked in any way, also cousins and in-laws, at most 5,000. Each line of descent is one block, placed as near to its link as there is room
+  (`everybody()` in tree-layout.js). Far away only the faces are drawn. *Find me* zooms in; pressing somebody goes back to the tree around them.
 - **Keyboard:** one card is in the Tab order. Arrow up: a parent; down: a child; left and right: partner, brothers and sisters; Enter: their life; Home: back to you. **List** beside the tree shows
   the same people as a plain list with words, and everybody by name (`tree/list`); for a screen reader it is the first choice. The choice is remembered (`prefs`).
 - **Nobody yet:** "Your family starts here", with three equal ways: *Start with me* (`whoDialog`, then add your parents right on the tree), *Bring in a family tree* and *Add photos*. With photos but no
@@ -298,11 +300,14 @@ An answer of `{}` below means `{"ok": true}`.
 | `tree/list` | `words`, `sort`: "name" or "count", `limit`, `offset` | `{"people": [card], "total": 25}` |
 | `tree/relation` | `person`, `to` (or: you) | `{"word": "mother", "sentence": "Ida Vale is your mother", "blood": true, "path": [{"id", "name"}]}`. `word` null when nothing connects them |
 | `tree/files` | | `{"trees": [{"sha", "name", "added", "brought": when or null, "people": 25, "families": 9}]}`: family tree files in the archive, and whether they were brought in. Also `problem`: a sentence when a file can't be read (then `people` and `families` are null) |
-| `tree/bring` | `sha` | job, kind `tree`. Result of `gedcom.bring_in`: `{"tree", "newer", "batch", "people", "families", "new", "changed", "no_longer", "same_name": [{"keep", "extra", "name"}]}` |
+| `tree/bring` | `sha`, `into` | job, kind `tree`. Result of `gedcom.bring_in`. Who isn't in a newer file is dropped, unless people worked on them. `into`: the tree this file replaces |
+| `tree/look` | `sha`, `into` | the same answer, and `before`: how many people the tree has now. Nothing is changed |
+| `tree/asks` | `limit`, `offset` | `{"left_out": [card + {"work", "maybe": card or null}], "changed": [{"person": card, "about", "kind", "label", "value", "file", "mine"}], "total": {"left_out", "sure", "changed"}}` |
+| `tree/answer` | `do`, `person`, `kind`, `with`, `all` | `{"batch", "answered"}`. `do`: join, keep or drop; mine or file |
 | `tree/link` | `person`, `as`: "parent", "child", "partner", "sibling", `other` (ID) or `name` (a new one, with `sex`, `born`, `died`), `how`: birth, adopted, step, foster; for a partner `kind`: married, partners, `from`, `to`, `ended`; for a child `with`: the ID of the other parent, so that one call links it to both. `how` and `kind` that aren't sent: what is known already stays, else birth and married | `{"other": card, "batch"}`: give `batch` to `undoNotice`, it takes back a new person too. `as` is what the other is to `person`. A sibling gets the same parents; without parents: a CoreError that says to add a parent first |
 | `tree/unlink` | `person`, `other` | `{"batch"}` |
 
-`tree/around` asks `person` (or nothing: you, or else the best-connected one), `up` 2, `down` 2 (at most 8), `wide`: also brothers and sisters of the ancestors. It answers
+`tree/around` asks `person` (or nothing: you, or else the best-connected one), `up` 2, `down` 2 (at most 8), `wide`: also brothers and sisters of the ancestors, `whole`: everybody who is linked (then `up` and `down` don't count). It answers
 `{"focus": "p-...", "people": [card + {"level": -1, "more": {"parents": 0, "children": 0, "partners": 0, "siblings": 2}}], "parents": [{"child", "parent", "how": "birth"}], "partners": [{"a", "b", "kind": "married", "from": "1959-06-06", "to", "ended"}], "siblings": [{"a", "b"}], "cut": false, "total": 25}`.
 `level`: generations from the focus, -1 are the parents. Each person is there once, also when two lines lead to them. `more`: how many are not in this answer. `cut`: it stopped at 160 people. `siblings`: said by hand, when nobody knows the parents. An empty archive: `focus` null and empty lists.
 

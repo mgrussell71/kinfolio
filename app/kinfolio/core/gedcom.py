@@ -3,7 +3,9 @@
 The file itself is kept as an original. What it says is recorded as stated by the tool "gedcom", so what a person said in KinFolio always counts
 above it. People get the same IDs on every copy that brings in the same file. A newer export finds everyone again by the program's own ID, by the
 number in the file together with the name, or by name and year of birth; nobody loses a photo.
+Whoever a newer export leaves out is dropped, unless somebody worked on them in KinFolio: those wait for an answer, see waiting().
 """
+import difflib
 import json
 import re
 import unicodedata
@@ -143,21 +145,36 @@ def _alike(one: str, two: str) -> bool:
     return bool(x and y) and len(x & y) >= max(1, min(len(x), len(y)) * 0.5)
 
 
-def _find_again(a, tree: dict) -> tuple[str | None, dict[str, str]]:
+def _called(a, person: str, name: str, data: dict) -> tuple[list[str], list[int]]:
+    """(names, years of birth) to know somebody by in a newer file: what is shown, and what the earlier file said when a person corrected that."""
+    names, years = [name], [edtf.year(data.get("born", {}).get("value"))]
+    if any(data.get(k, {}).get("status") in (facts.CONFIRMED, facts.SETTLE) for k in ("name", "born")):
+        slots = a._standing(person)
+        said = {k: facts.answer([f for f in slots.get((k, ""), []) if f.get("tool") == TOOL])["value"] for k in ("name", "born")}
+        names, years = [*names, said["name"]], [*years, edtf.year(said["born"])]
+    return [n for n in dict.fromkeys(names) if n], [y for y in dict.fromkeys(years) if y]
+
+
+def _find_again(a, tree: dict, into: str | None = None) -> tuple[str | None, dict[str, str]]:
     """(the tree this is a newer export of, {xref: person ID}) from what earlier files left behind."""
     known: dict[str, list[dict]] = {}
     for id_, name, data in a.db.execute("SELECT id, name, data FROM entities WHERE type='person'"):
         d = json.loads(data)
-        for key, v in d.items():
-            if key.startswith("gedcom:"):
-                known.setdefault(key[7:], []).append({"id": id_, "name": name, "year": edtf.year(d.get("born", {}).get("value")), **v["value"]})
+        trees = [(key[7:], v["value"]) for key, v in d.items() if key.startswith("gedcom:")]
+        names, years = _called(a, id_, name, d) if trees else ([], [])
+        for tree_id, v in trees:
+            known.setdefault(tree_id, []).append({"id": id_, "names": names, "years": years, **v})
     best: tuple[str | None, dict[str, str]] = (None, {})
     for tree_id, those in known.items():
+        if into and tree_id != into:
+            continue
         uid = {k["uid"]: k for k in those if k.get("uid")}
         xref = {k["xref"]: k for k in those}
         by_name: dict[tuple, list] = {}
         for k in those:
-            by_name.setdefault((fold(k["name"]), k["year"]), []).append(k)
+            for name in {fold(n) for n in k["names"]}:
+                for year in k["years"] or [None]:
+                    by_name.setdefault((name, year), []).append(k)
         found, taken = {}, set()
 
         def take(x, k):
@@ -169,21 +186,146 @@ def _find_again(a, tree: dict) -> tuple[str | None, dict[str, str]]:
         for x, p in tree["people"].items():
             k = xref.get(x)
             year = edtf.year(p.get("born"))
-            if k and not (p["uid"] and k.get("uid")) and (_alike(k["name"], p["name"]) and (not year or not k["year"] or abs(year - k["year"]) <= 2)):
+            if k and not (p["uid"] and k.get("uid")) and any(_alike(n, p["name"]) for n in k["names"]) and (not year or not k["years"] or any(abs(year - y) <= 2 for y in k["years"])):
                 take(x, k)
         for x, p in tree["people"].items():
             same = by_name.get((fold(p["name"]), edtf.year(p.get("born"))), [])
             take(x, same[0] if len(same) == 1 and p["name"] else None)
-        if len(found) > len(best[1]):
+        if len(found) > len(best[1]) or into:
             best = (tree_id, found)
-    return best if len(best[1]) >= max(1, 0.3 * min(len(tree["people"]), len(known.get(best[0], ())))) else (None, {})
+    return best if into or len(best[1]) >= max(1, 0.3 * min(len(tree["people"]), len(known.get(best[0], ())))) else (None, {})
 
 
-def bring_in(a, sha: str, *, by: str) -> dict:
+FIELDS = ("name", "given", "family_name", "sex", "born", "born_place", "died", "died_place", "note")
+KIN = ("parent", "partner", "sibling")
+
+
+def own_work(a, person: str) -> dict:
+    """What people did in KinFolio with somebody: {facts: [kinds], relatives: count, items: count, joined: [names]}, only what there is. Empty: everything came from a file."""
+    kinds, kin = set(), set()
+    for (kind, key), slot in a._standing(person).items():
+        if any(not facts.is_tool(f) for f in slot):
+            kin.add(key) if kind in KIN else kinds.add(kind)
+    kin |= {x for x, in a.db.execute("SELECT a FROM kin WHERE b=? AND status NOT IN ('stated','probably','suggested')", (person,))}
+    items = a.db.execute("SELECT count(DISTINCT item) FROM links WHERE subject=? AND status NOT IN ('stated','probably','suggested')", (person,)).fetchone()[0]
+    joined = [n for n, in a.db.execute("SELECT name FROM entities WHERE root=? AND id<>root", (person,))]
+    return {k: v for k, v in {"facts": sorted(kinds - {"is"}), "relatives": len(kin), "items": items, "joined": joined}.items() if v}
+
+
+def _kept(a, person: str) -> bool:
+    """A person said that this one stays, whatever the file says."""
+    return a.answer(person, "is")["status"] == facts.CONFIRMED
+
+
+def _became(a, gone: list[str], new: dict[str, dict]) -> dict[str, tuple[str, bool]]:
+    """{left out: (who it probably is now, whether they also share a parent, partner or child)}: two people who were one, and were joined in the other program."""
+    tree, near = family.Tree(a), {}
+    for person, said in new.items():
+        for kind, key in said:
+            if kind in ("parent", "partner"):
+                near.setdefault(person, {})[key] = 1 if kind == "parent" else 2
+                near.setdefault(key, {})[person] = 2
+    words = lambda t: [w for w in re.findall(r"\w+", fold(t or ""))]  # noqa: E731
+    cards = {}
+    for person, said in new.items():
+        called = words(said.get(("name", ""), ""))
+        cards[person] = (called, edtf.year(said.get(("born", ""))), said.get(("sex", "")))
+    by_word: dict[str, set] = {}
+    for person, (called, *_) in cards.items():
+        for w in called:
+            by_word.setdefault(w, set()).add(person)
+    found = {}
+    for x in gone:
+        name, data = a.db.execute("SELECT name, data FROM entities WHERE id=?", (x,)).fetchone()
+        names, years = _called(a, x, name, json.loads(data))
+        ways, sex = [(words(n), y) for n in names for y in years or [None] if words(n)], (tree.people.get(x) or {}).get("sex")
+        mine = {**dict.fromkeys(tree.parents.get(x, ()), 1), **dict.fromkeys(tree.partners.get(x, ()), 2), **dict.fromkeys(tree.children.get(x, ()), 2)}
+        maybe = set().union(*(by_word.get(w, ()) for called, _ in ways for w in called), *(near.get(p, ()) for p in mine)) - {x, *mine}
+        best = {}
+        for y, (called, year) in ((y, way) for y in maybe for way in ways):
+            theirs, born, their_sex = cards[y] if y in cards else ([], None, None)
+            if not theirs or sex and their_sex and sex != their_sex or year and born and abs(year - born) > 5:
+                continue
+            shared = [n for p, n in mine.items() if p in near.get(y, ())]
+            same_years = 0 if not (year and born) else 2 if abs(year - born) <= 1 else 1
+            first = called[0] == theirs[0]
+            if not first and same_years < 2 and 2 not in shared:        # Maria and Marie are sisters, unless more speaks for it
+                continue
+            if not first and difflib.SequenceMatcher(None, called[0], theirs[0]).ratio() < .6 and not (1 in (len(called[0]), len(theirs[0])) and called[0][0] == theirs[0][0]):
+                continue
+            shared = sum(shared)
+            score = 3 * (called == theirs) + 2 + (called[-1] == theirs[-1]) + same_years + min(3, shared)
+            if score >= 5 and (same_years or shared):
+                best[y] = max(best.get(y, (0, 0, y)), (score, shared, y))
+        best = sorted(best.values(), reverse=True)
+        if best and (len(best) == 1 or best[0][:2] > best[1][:2]):      # two who fit as well: then it is nobody's guess
+            found[x] = best[0][2], best[0][1] > 0
+    return found
+
+
+def waiting(a) -> dict:
+    """What newer files left for a person to answer: {left_out: [{id, maybe, sure}], changed: [{person, kind, value, mine}]}.
+
+    left_out: not in the newest file any more, but somebody worked on them. maybe: who they probably are now; sure: these two also share a close relative. Answer with: is (they stay), no to is (they go), or same.
+    changed: the file has another answer now than a person gave. value: the file's. Answer by saying that value, or no to it."""
+    found = {"left_out": [], "changed": []}
+    for tree_id, in a.db.execute("SELECT id FROM entities WHERE id>='t-' AND id<'t.' AND type<>''").fetchall():
+        asks = a.answer(tree_id, "asks")["value"] or {}
+        for x in asks.get("left_out", ()):
+            if _there(a, x) == x and not _kept(a, x):
+                maybe = _there(a, asks.get("maybe", {}).get(x))
+                found["left_out"].append({"id": x, "maybe": maybe if maybe != x else None, "sure": bool(maybe) and maybe != x and x in asks.get("sure", ())})
+        found["changed"] += [{**c, "mine": mine} for c in asks.get("changed", ()) if (mine := _clash(a, c)) is not None]
+    return found
+
+
+def joined(a, pairs: list[tuple[str, str]], *, by: str) -> dict:
+    """Those who were left out are these others now: [(left out, who it is)]. One step, with an undo. Photos, stories and what people said go along; what only the earlier file said
+    of them doesn't: the newer one knows better."""
+    with a.index.lock:
+        batch, out = ids.new("batch"), []
+        for x, y in pairs:
+            slots, theirs = a._standing(x), a._standing(y)
+            out.append(a.person_fact(slots.get(("same", ""), []), x, "same", "", y, by, replace=True))
+            for kind in FIELDS[1:]:
+                people = [f for f in slots.get((kind, ""), []) if not facts.is_tool(f)]
+                if (said := facts.answer(people))["value"] is not None and facts.answer(theirs.get((kind, ""), []))["status"] == facts.NONE:
+                    out.append(a.person_fact([], y, kind, "", said["value"], by))
+            for about in (x, *(p for p, in a.db.execute("SELECT a FROM kin WHERE b=?", (x,)))):
+                own = [f["id"] for (kind, key), slot in (slots if about == x else a._standing(about)).items() for f in slot
+                       if f.get("tool") == TOOL and (kind not in ("is", "name") if about == x else kind in KIN and key == x)]
+                if own:
+                    out.append({"about": about, "kind": "take-back", "value": True, "takes_back": own, "tool": TOOL})
+        out = [{**f, "batch": batch} for f in out if f]
+        if not out:
+            return {"batch": None, "changed": 0}
+        a.write([*out, {"about": batch, "kind": "batch", "value": {"count": len(out), "label": f"{len(pairs)} the same as in the new family tree"}, "by": by}])
+        return {"batch": batch, "changed": len(out)}
+
+
+def _there(a, person: str | None) -> str | None:
+    row = a.db.execute("SELECT e.root FROM entities e JOIN entities r ON r.id=e.root WHERE e.id=? AND r.type<>''", (person or "",)).fetchone()
+    return row[0] if row else None
+
+
+def _clash(a, c: dict):
+    """What a person said, when the file's other answer is still open. Else None."""
+    if not _there(a, c["person"]):
+        return None
+    people = [f for f in a._standing(c["person"]).get((c["kind"], ""), []) if not facts.is_tool(f)]
+    said, same, dead = facts.answer(people), facts.plain(c["value"]), {r for f in people for r in f.get("replaces") or ()}
+    if said["value"] is None or any(facts.plain(f["value"]) == same and f["id"] not in dead for f in people):     # taken over, or refused
+        return None
+    return said["value"]
+
+
+def bring_in(a, sha: str, *, by: str, me: str | None = None, into: str | None = None, look: bool = False) -> dict:
     """Read the family tree from an original that is in the archive. Use importer.add_file() first for a file from elsewhere.
 
-    Returns {tree, batch, people, new, changed, no_longer, same_name}. bulk.undo(a, batch) takes all of it back.
-    no_longer: people of an earlier export that this one leaves out (they stay). same_name: there already and in the tree: maybe to be joined, see family.doubles().
+    Returns {tree, newer, batch, people, families, new, changed, dropped, left_out, clashes, same_name, trees}. bulk.undo(a, batch) takes all of it back.
+    dropped: [{id, name}] of an earlier export that this one leaves out. left_out: those of them who stay until somebody answers, because people worked on them; clashes: how many
+    answers of the file differ from what a person said: see waiting(). same_name: there already and in the tree: maybe to be joined, see family.doubles().
+    look: only tell what would happen. into: this file replaces that tree, also when few people are found again. me: never dropped without asking. trees: those it could replace.
     """
     original = a.original(sha)
     if not original:
@@ -191,7 +333,11 @@ def bring_in(a, sha: str, *, by: str) -> dict:
     with open(safe.long(original), "rb") as file:
         tree = read(file.read())
     with a.index.lock:
-        tree_id, found = _find_again(a, tree)
+        there = [{"id": i, "name": n} for i, n in a.db.execute("SELECT id, name FROM entities WHERE type='tree' ORDER BY id")]
+        if into and into not in {t["id"] for t in there}:
+            raise CoreError("That family tree is not there any more.")
+        tree_id, found = _find_again(a, tree, into)
+        tree_id = tree_id or into
         newer = tree_id is not None
         tree_id = tree_id or ids.derived("tree", sha)
         taken = set(found.values())
@@ -204,35 +350,58 @@ def bring_in(a, sha: str, *, by: str) -> dict:
                 taken.add(person)
         new_facts = _facts(tree, tree_id, found)
         before = {i for i, in a.db.execute("SELECT id FROM entities WHERE type='person'")}
-        batch, out, changed = ids.new("batch"), [], set()
+        batch, out, changed, clashes = ids.new("batch"), [], set(), []
         if a.answer(tree_id, "is")["status"] == facts.NONE:
             out += [{"about": tree_id, "kind": "is", "value": "tree", "by": by}, {"about": tree_id, "kind": "name", "value": a.item(sha)["name"], "by": by}]
+        # those whom this file leaves out
+        dropped, left_out, stay = [], [], set()
+        for id_, root, name, data in a.db.execute("SELECT id, root, name, data FROM entities WHERE type='person'").fetchall() if newer else ():
+            if f"gedcom:{tree_id}" not in json.loads(data) or id_ in new_facts:
+                continue
+            if _kept(a, id_):
+                stay.add(id_)
+            elif root == id_ and (id_ == me or own_work(a, id_)):
+                stay.add(id_)
+                left_out.append({"id": id_, "name": name})
+            else:
+                if root == id_:
+                    dropped.append({"id": id_, "name": name})
+                own = [f["id"] for slot in a._standing(id_).values() for f in slot if f.get("tool") == TOOL]
+                out.append({"about": id_, "kind": "take-back", "value": True, "takes_back": own, "tool": TOOL})
         for person, said in new_facts.items():
             slots = a._standing(person)
             for (kind, key), value in said.items():
-                if fact := a.tool_fact(slots.get((kind, key), []), person, kind, key, value, TOOL, None):
+                slot = slots.get((kind, key), [])
+                if kind in FIELDS and len(slot) and facts.plain(facts.answer([f for f in slot if f.get("tool") == TOOL])["value"]) != facts.plain(facts.tidy(value)):
+                    clashes.append({"person": person, "kind": kind, "value": facts.tidy(value)})
+                if fact := a.tool_fact(slot, person, kind, key, value, TOOL, None):
                     out.append(fact)
                     changed.add(person)
             for (kind, key), slot in slots.items():  # what an earlier export said and this one doesn't
                 own = [f["id"] for f in slot if f.get("tool") == TOOL]
-                if own and (kind, key) not in said:
+                if own and (kind, key) not in said and not (kind in KIN and key in stay):       # who stays, stays linked
                     out.append({"about": person, "kind": "take-back", "value": True, "takes_back": own, "tool": TOOL})
                     changed.add(person)
+        was = a.answer(tree_id, "asks")["value"] or {}
+        now = {(p, kind): facts.tidy(v) for p, said in new_facts.items() for (kind, key), v in said.items() if kind in FIELDS}
+        clashes += [{k: c[k] for k in ("person", "kind", "value")} for c in was.get("changed", ()) if c not in clashes and now.get((c["person"], c["kind"])) == c["value"]]     # still not answered
+        clashes = [c for c in clashes if _clash(a, c) is not None]
+        maybe = _became(a, [x["id"] for x in left_out], new_facts)
+        asks = {"left_out": [x["id"] for x in left_out], "maybe": {x: y for x, (y, _) in maybe.items()}, "sure": [x for x, (_, near) in maybe.items() if near], "changed": clashes}
+        if (was or left_out or clashes) and (fact := a.tool_fact(a._standing(tree_id).get(("asks", ""), []), tree_id, "asks", "", asks, TOOL, None)):
+            out.append(fact)
         # that this very file was brought in: a newer export goes into the tree of the older one, so the tree alone doesn't tell
         if fact := a.tool_fact(a._standing(sha).get(("searched", TOOL), []), sha, "searched", TOOL, {"found": len(tree["people"])}, TOOL, None):
             out.append(fact)
-        gone = []
-        if newer:
-            for id_, name, data in a.db.execute("SELECT id, name, data FROM entities WHERE type='person'"):
-                if f"gedcom:{tree_id}" in json.loads(data) and id_ not in new_facts:
-                    gone.append({"id": id_, "name": name})
-        if out:
+        if out and not look:
             out = [{**f, "batch": batch} for f in out]
             a.write([*out, {"about": batch, "kind": "batch", "value": {"count": len(out), "label": f"Family tree from {a.item(sha)['name']}"}, "by": by}])
-        mine = {a.db.execute("SELECT root FROM entities WHERE id=?", (p,)).fetchone()[0] for p in new_facts}
-        twins = [d for d in family.doubles(a) if d["keep"] in mine]     # nobody is joined without a yes
-    return {"tree": tree_id, "newer": newer, "batch": batch if out else None, "people": len(tree["people"]), "families": len(tree["families"]), "new": len(set(new_facts) - before),
-            "changed": len(changed & before), "no_longer": gone, "same_name": twins}
+        twins = []
+        if not look:
+            mine = {a.db.execute("SELECT root FROM entities WHERE id=?", (p,)).fetchone()[0] for p in new_facts}
+            twins = [d for d in family.doubles(a) if d["keep"] in mine]     # nobody is joined without a yes
+    return {"tree": tree_id, "newer": newer, "batch": batch if out and not look else None, "people": len(tree["people"]), "families": len(tree["families"]), "new": len(set(new_facts) - before),
+            "changed": len(changed & before), "dropped": dropped, "left_out": left_out, "clashes": len(clashes), "same_name": twins, "trees": [t for t in there if t["id"] != tree_id]}
 
 
 def _facts(tree: dict, tree_id: str, found: dict[str, str]) -> dict[str, dict]:

@@ -35,11 +35,16 @@ class Browser:
                                          "--autoplay-policy=no-user-gesture-required", f"--window-size={self.size[0]},{self.size[1]}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             port, end = self.profile / "DevToolsActivePort", time.monotonic() + 30
-            while not (port.exists() and len(port.read_text().split()) > 1):
+            def told() -> list[str]:
+                try:
+                    return port.read_text().split()
+                except OSError:     # not there yet, or Edge is writing it
+                    return []
+            while len(told()) < 2:
                 if time.monotonic() > end:
                     raise TimeoutError("Edge did not start")
                 time.sleep(.1)
-            number = port.read_text().split()[0]
+            number = told()[0]
             while not (pages := [p for p in json.loads(urllib.request.urlopen(f"http://127.0.0.1:{number}/json", timeout=10).read()) if p["type"] == "page"]):
                 time.sleep(.1)
             self._connect(int(number), pages[0]["webSocketDebuggerUrl"].split(number, 1)[1])

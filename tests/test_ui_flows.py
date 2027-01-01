@@ -286,6 +286,68 @@ class Flows(unittest.TestCase):
             b.wait("document.querySelector('#page h1')?.textContent.includes('Clementine Quill')")
             self.assertEqual(b.problems, [])
 
+    def test_a_cleaned_up_family_tree(self):
+        import family_tree
+        before, after = family_tree.cleaned()
+        with Rig() as r, Hands() as b:
+            r.ask("who/set", by="Ruth")
+            for n, text in enumerate((before, after)):
+                folder = self.away / f"export{n}"
+                folder.mkdir()
+                (folder / f"tree{n}.ged").write_text(text, "utf-8")
+                r.finish(r.ask("import/start", folder=str(folder)))
+                if not n:
+                    r.finish(r.ask("tree/bring", sha=r.ask("tree/files")["trees"][0]["sha"]))
+            find = lambda name: next((p["id"] for p in r.ask("tree/list", words=name)["people"] if p["name"] == name), None)
+            felix, nina, theodor = find("Felix Brandt"), find("Nina Brandt"), find("Theodor Marsh")
+            for person in (felix, nina, theodor):
+                r.ask("person/say", person=person, kind="note", value="Told by Ruth")
+            r.ask("person/say", person=find("Ida Vale"), kind="born", value="1936-06-15")
+            b.begin(r)
+            b.go("#add")
+            b.press("Bring it in")
+            b.wait("document.querySelector('dialog[open]')?.innerText.includes('Who is dropped?')")
+            self.assertIn("Grace Adeyemi", b.js("document.querySelector('dialog[open] details').textContent"))
+            self.assertIsNotNone(find("Grace Adeyemi"), "nothing has changed yet")
+            b.press("Update the tree")
+            b.press("Check them", seconds=60)
+            b.wait("document.querySelectorAll('.askRows > li').length === 4")
+            self.assertIsNone(find("Grace Adeyemi"))
+            b.press("The same person")
+            b.wait("document.querySelectorAll('.askRows > li').length === 3")
+            b.press("Keep")
+            b.wait("document.querySelectorAll('.askRows > li').length === 2")
+            b.press("Drop")
+            b.wait("document.querySelectorAll('.askRows > li').length === 1")
+            b.js("void [...document.querySelectorAll('.askRows button')].find(x => x.textContent.startsWith('File:')).click()")
+            b.wait("document.body.innerText.includes('All answered.')")
+            self.assertEqual(sum(find(n) is not None for n in ("Felix Brandt", "Nina Brandt")), 1)
+            self.assertIsNone(find("Theodor Marsh"))
+            self.assertEqual(r.ask("person/life", person=find("Ida Vale"))["person"]["born"], "1937-06-16")
+            self.assertEqual(r.ask("review/counts")["tree"], 0)
+            self.assertEqual(b.problems, [])
+
+    def test_the_whole_family_at_once(self):
+        with Rig(samples=True) as r, Hands() as b:
+            b.begin(r)
+            b.wait("document.querySelector('.kinSpot.focus')")
+            near, all_ = b.js("document.querySelectorAll('.kinSpot').length"), len(r.ask("tree/around", whole=True)["people"])
+            self.assertLess(near, all_)
+            b.press("The whole family")
+            b.wait(f"document.querySelectorAll('.kinSpot').length === {all_} && document.querySelector('.sheet.hidden')")
+            b.js("new Promise(r => setTimeout(r, 700))")
+            self.assertTrue(b.js("(() => { const v = document.querySelector('.treeView').getBoundingClientRect(); return [...document.querySelectorAll('.kinSpot')].every(c => { const r = c.getBoundingClientRect();"
+                                 " return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; }); })()"), "everybody is in the window")
+            b.press("Find me")
+            b.wait("!document.querySelector('.treeView').classList.contains('tiny') && document.activeElement.closest('.kinSpot.focus')")
+            b.press("Only the nearest")
+            b.wait(f"document.querySelectorAll('.kinSpot').length === {near}")
+            b.press("The whole family")
+            b.wait(f"document.querySelectorAll('.kinSpot').length === {all_}")
+            b.js("void [...document.querySelectorAll('.kinCard')].find(c => c.textContent.includes('Walter Vale')).click()")     # somebody in it: the tree around them
+            b.wait("document.querySelector('.kinSpot.focus .name').textContent === 'Walter Vale' && document.querySelector('.sheet:not(.hidden)')")
+            self.assertEqual(b.problems, [])
+
     def test_a_card_shows_the_whole_name(self):
         """The name comes first: a long relation never pushes it out of the card, drawn large or small."""
         with Rig(samples=True) as r, Hands() as b:

@@ -41,7 +41,7 @@ class Tree(setup.Family):
         a.say(people["Mei Tan"], "name", "Mei Tan-Marsh", by="Ruth")
         newer = importer.add_file(a, setup.SAMPLES / "later" / "vale and marsh 2021.ged", by="Ruth")
         r = gedcom.bring_in(a, newer, by="Ruth")
-        self.assertEqual((r["newer"], r["new"], r["no_longer"]), (True, 1, []))
+        self.assertEqual((r["newer"], r["new"], [*r["dropped"], *r["left_out"]]), (True, 1, []))
         now = {n: i for i, n in a.db.execute("SELECT id, name FROM entities WHERE type='person'")}
         self.assertEqual(now["Lydia Vale"], people["Lydia Vale"], "found again, although the file gave her another number")
         self.assertEqual(now["Mei Tan-Marsh"], people["Mei Tan"])
@@ -53,6 +53,97 @@ class Tree(setup.Family):
         bulk.undo(a, r["batch"], by="Ruth")
         self.assertEqual(a.answer(people["Nadia Okoye"], "born")["value"], "1941")
         self.assertEqual(a.db.execute("SELECT count(*) FROM entities WHERE type='person'").fetchone()[0], 25)
+
+    def test_a_cleaned_up_export(self):
+        import family_tree
+        a, files = self.a, []
+        for n, text in enumerate(family_tree.cleaned()):
+            (self.tmp / f"tree{n}.ged").write_text(text, "utf-8")
+            files.append(importer.add_file(a, self.tmp / f"tree{n}.ged", by="Ruth"))
+        gedcom.bring_in(a, files[0], by="Ruth")
+        who = {n: i for i, n in a.db.execute("SELECT id, name FROM entities WHERE type='person'")}
+        names = lambda: {n for n, in a.db.execute("SELECT name FROM entities WHERE type='person' AND root=id")}
+        photo, other = self.sha["Camera/DSC_0104.jpg"], next(s for p, s in self.sha.items() if p.endswith(".jpg") and "DSC_0104" not in p)
+        a.say(photo, "person", key=f"{who['Theodor Marsh']}/in", by="Ruth")
+        a.say(other, "person", key=f"{who['Felix Brandt']}/in", by="Ruth")
+        a.say(who["Ida Vale"], "born", "1936-06-15", by="Ruth")
+        kit = a.new("person", "Kit Brandt", by="Ruth")
+        family.link_parent(a, kit, who["Nina Brandt"], by="Ruth")
+        before = names()
+        seen = gedcom.bring_in(a, files[1], by="Ruth", look=True)
+        self.assertEqual((names(), seen["batch"], gedcom.waiting(a)), (before, None, {"left_out": [], "changed": []}), "looking changes nothing")
+        done = gedcom.bring_in(a, files[1], by="Ruth")
+        self.assertEqual([done[k] for k in ("dropped", "left_out", "clashes", "new")], [seen[k] for k in ("dropped", "left_out", "clashes", "new")])
+        self.assertEqual([p["name"] for p in done["dropped"]], ["Grace Adeyemi"])
+        self.assertEqual(names(), before - {"Grace Adeyemi"}, "who was added by hand, and who was worked on, is still there")
+        waiting = gedcom.waiting(a)
+        self.assertEqual({x["id"]: x["maybe"] for x in waiting["left_out"]}, {who["Theodor Marsh"]: who["Theo Marsh"], who["Felix Brandt"]: None, who["Nina Brandt"]: None})
+        self.assertFalse(any(x["sure"] for x in waiting["left_out"]), "Theodor had other parents: no clear match")
+        self.assertEqual(waiting["changed"], [{"person": who["Ida Vale"], "kind": "born", "value": "1937-06-16", "mine": "1936-06-15"}])
+        self.assertEqual(family.relationship(a, kit, who["Rosalind Vale"])["word"], "grandmother", "who waits is still linked")
+        self.assertEqual(gedcom.own_work(a, who["Felix Brandt"]), {"items": 1})
+        # the answers
+        everything = lambda: (sorted(a.db.execute("SELECT id, type, name, root, data FROM entities WHERE id LIKE 'p-%'")), sorted(a.db.execute("SELECT * FROM kin")))
+        now, theo = everything(), who["Theo Marsh"]
+        a.say(who["Theodor Marsh"], "note", "He sang", by="Ruth")
+        now = everything()
+        one = gedcom.joined(a, [(who["Theodor Marsh"], theo)], by="Ruth")
+        bulk.undo(a, one["batch"], by="Ruth")
+        self.assertEqual(everything(), now)
+        gedcom.joined(a, [(who["Theodor Marsh"], theo)], by="Ruth")
+
+        def merged(when):
+            self.assertEqual([x["id"] for x in search.links(a, photo) if x["kind"] == "person" and x["status"] == "confirmed"], [theo], f"the photo went along, {when}")
+            self.assertEqual((a.answer(theo, "died")["value"], a.answer(theo, "note")["value"]), (None, "He sang"), f"what Ruth said, and not what the old file said, {when}")
+            self.assertEqual(set(family.Tree(a).parents[theo]), {who["Hugo Marsh"], who["Odette Finch"]}, when)
+        merged("at once")
+        a.say(who["Nina Brandt"], "is", "person", by="Ruth")
+        a.remove(who["Felix Brandt"], by="Ruth")
+        a.reject(who["Ida Vale"], "born", by="Ruth", value="1937-06-16")
+        self.assertEqual(gedcom.waiting(a), {"left_out": [], "changed": []})
+        again = gedcom.bring_in(a, files[1], by="Ruth")
+        self.assertEqual((again["dropped"], again["left_out"], again["clashes"]), ([], [], 0), "what was answered isn't asked again")
+        merged("after another import")
+        self.assertEqual(a.answer(who["Ida Vale"], "born")["value"], "1936-06-15")
+        self.assertEqual(family.relationship(a, kit, who["Rosalind Vale"])["word"], "grandmother")
+
+    def test_found_again_although_somebody_corrected_it(self):
+        a, people = self.a, self.tree()
+        a.say(people["Theo Marsh"], "born", "1951", by="Ruth")
+        a.say(people["Mei Tan"], "name", "Somebody Else", by="Ruth")
+        a.say(people["Felix Brandt"], "born", "1952", by="Ruth")
+        import family_tree
+        text = family_tree.gedcom().replace("Theo /Marsh/", "Theodore /Marsh/").replace("Mei /Tan/", "Mei Lin /Tan/")
+        number = f"@I{list(family_tree.PEOPLE).index('felix') + 1}@"
+        text = text.replace(number, "@I95@").replace("Felix /Brandt/", "Felice /Brandt/")      # another number and another name: only to be guessed
+        (self.tmp / "again.ged").write_text(text, "utf-8")
+        done = gedcom.bring_in(a, importer.add_file(a, self.tmp / "again.ged", by="Ruth"), by="Ruth")
+        self.assertEqual((done["new"], done["dropped"], [x["name"] for x in done["left_out"]]), (1, [], ["Felix Brandt"]))
+        self.assertEqual((a.answer(people["Theo Marsh"], "name")["value"], a.answer(people["Theo Marsh"], "born")["value"]), ("Theodore Marsh", "1951"))
+        felice = a.db.execute("SELECT id FROM entities WHERE name='Felice Brandt'").fetchone()[0]
+        self.assertEqual(gedcom.waiting(a)["left_out"], [{"id": people["Felix Brandt"], "maybe": felice, "sure": True}])
+
+    def test_take_back_a_cleaned_up_export(self):
+        import family_tree
+        a, files = self.a, []
+        for n, text in enumerate(family_tree.cleaned()):
+            (self.tmp / f"tree{n}.ged").write_text(text, "utf-8")
+            files.append(importer.add_file(a, self.tmp / f"tree{n}.ged", by="Ruth"))
+        gedcom.bring_in(a, files[0], by="Ruth")
+        everything = lambda: (sorted(a.db.execute("SELECT id, type, name, root FROM entities WHERE id LIKE 'p-%'")), sorted(a.db.execute("SELECT * FROM kin")))
+        before, first = everything(), a.db.execute("SELECT name FROM entities WHERE type='tree'").fetchall()
+        done = gedcom.bring_in(a, files[1], by="Ruth")
+        self.assertEqual((len(done["dropped"]), done["left_out"]), (4, []), "nobody worked on them")
+        bulk.undo(a, done["batch"], by="Ruth")
+        self.assertEqual((everything(), a.db.execute("SELECT name FROM entities WHERE type='tree'").fetchall()), (before, first))
+        # the one who is speaking is never dropped without asking; another family is no newer version, unless somebody says so
+        me = a.db.execute("SELECT id FROM entities WHERE name='Grace Adeyemi'").fetchone()[0]
+        self.assertEqual([x["id"] for x in gedcom.bring_in(a, files[1], by="Ruth", me=me, look=True)["left_out"]], [me])
+        (self.tmp / "other.ged").write_text("0 HEAD\n0 @X1@ INDI\n1 NAME Una /Pike/\n0 @X2@ INDI\n1 NAME Ugo /Pike/\n0 TRLR", "utf-8")
+        other = importer.add_file(a, self.tmp / "other.ged", by="Ruth")
+        seen = gedcom.bring_in(a, other, by="Ruth", look=True)
+        self.assertEqual((seen["newer"], seen["dropped"], len(seen["trees"])), (False, [], 1))
+        self.assertEqual(len(gedcom.bring_in(a, other, by="Ruth", into=seen["trees"][0]["id"], look=True)["dropped"]), 26)
 
     def test_same_file_on_two_copies_gives_the_same_people(self):
         b = self.archive("other")

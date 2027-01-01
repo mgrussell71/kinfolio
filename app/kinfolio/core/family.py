@@ -18,7 +18,7 @@ class Tree:
     """All family links at once, for drawing a tree or asking many questions. It is small, also for thousands of people."""
 
     def __init__(self, a):
-        self.people, root = {}, {}
+        self.people, root, self._ways = {}, {}, (None, {})
         for id_, root_, name, type_, data in a.db.execute("SELECT id, root, name, type, data FROM entities WHERE id>='p-' AND id<'p.'"):
             root[id_] = root_
             if id_ == root_ and type_:
@@ -109,20 +109,35 @@ class Tree:
 
     def path(self, one: str, two: str) -> list[str]:
         """The shortest way from one to the other through parents, children and partners."""
-        before, waiting = {one: None}, deque([one])
+        ways = self._ways       # another thread may put others there
+        if ways[0] != one:        # all ways from one person at once: a whole family asks for them one by one
+            before, waiting = {one: None}, deque([one])
+            while waiting:
+                at = waiting.popleft()
+                for links in (self.parents, self.children, self.partners, self.sibs):
+                    for other in links.get(at, ()):
+                        if other not in before:
+                            before[other] = at
+                            waiting.append(other)
+            ways = self._ways = (one, before)
+        before, way = ways[1], [two]
+        if two not in before:
+            return []
+        while before[way[-1]]:
+            way.append(before[way[-1]])
+        return way[::-1]
+
+    def everybody(self, person: str) -> dict[str, int]:
+        """{person: generation} of all who are linked to this person in any way, the nearest first. Parents are one generation less."""
+        found, waiting = {person: 0}, deque([person])
         while waiting:
             at = waiting.popleft()
-            if at == two:
-                way = [two]
-                while before[way[-1]]:
-                    way.append(before[way[-1]])
-                return way[::-1]
-            for links in (self.parents, self.children, self.partners, self.sibs):
-                for other in links.get(at, ()):
-                    if other not in before:
-                        before[other] = at
+            for links, step in ((self.partners, 0), (self.sibs, 0), (self.parents, -1), (self.children, 1)):
+                for other in self.by_birth(links.get(at, ())):
+                    if other not in found:
+                        found[other] = found[at] + step
                         waiting.append(other)
-        return []
+        return found
 
 
 def _pick(sex, she: str, he: str, they: str) -> str:

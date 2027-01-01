@@ -90,7 +90,7 @@ _ITEM = {"item": _item, "found": _thing, "date": _date, "title": _text, "story":
          "turn": lambda v, key: isinstance(v, int) and v in (0, 90, 180, 270), "face": _box, "who": lambda v, key: v == "stranger" or isinstance(v, str) and ids.type_of(v) == "person",
          "pair": _text, "enhanced": lambda v, key: isinstance(v, dict) and inside(v.get("path"), "enhanced"), **{k: _link(k) for k in ("person", "place", "event", "group")}}
 _OTHER = {**dict.fromkeys(("name", "note", "given", "family_name", "sex", "born_place", "died_place", "holder", "where", "made", "return_to", "place", "outside"), _text),
-          "also": lambda v, key: isinstance(v, str) and v == key, "born": _date, "died": _date, "date": _date, "position": _position, "rule": _thing, "health": _thing, "merged": _thing, "gedcom": _thing, "report": _thing, "batch": _thing,
+          "also": lambda v, key: isinstance(v, str) and v == key, "born": _date, "died": _date, "date": _date, "position": _position, "rule": _thing, "health": _thing, "merged": _thing, "gedcom": _thing, "asks": _thing, "report": _thing, "batch": _thing,
           "parent": lambda v, key: isinstance(v, str) and ids.type_of(key) == "person", "partner": lambda v, key: isinstance(v, (str, dict)) and ids.type_of(key) == "person",
           "sibling": lambda v, key: isinstance(v, str) and ids.type_of(key) == "person", "words": _text, "portrait": _portrait}
 
