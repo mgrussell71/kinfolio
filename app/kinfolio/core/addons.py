@@ -2,7 +2,8 @@
 
 An add-on is a folder in tools/addons/ with an addon.json; docs/tools/ says how to make one. It is started once, gets one line of JSON per
 item, and answers each with one line. It never sees the archive's own files as something it can write to, and what it says is only ever a
-suggestion. Tesseract (tools/tesseract) is known already: put it there and printed text is read. So is Whisper (tools/whisper), which writes down what is said.
+suggestion. Tesseract (tools/tesseract) is known already: put it there and printed text is read. So is Whisper (tools/whisper), which writes down what is said, and
+Qwen (tools/vision, in vision.py), which describes pictures.
 """
 import csv
 import difflib
@@ -18,7 +19,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from kinfolio.core import documents, faces, facts, outside, paths, safe, video
+from kinfolio.core import documents, faces, facts, outside, paths, safe, video, vision
 from kinfolio.core.jobs import quiet
 from kinfolio.core.paths import CoreError
 
@@ -204,6 +205,8 @@ def tools() -> tuple[list, list[dict]]:
             found.append(whisper)
     except outside.ToolProblem as problem:
         broken.append({"name": "whisper", "job": "speech", "why": str(problem)})
+    if (seeing := vision.Vision()).ready():
+        found.append(seeing)
     for sheet in sorted(paths.tool("addons").glob("*/addon.json")):
         try:
             found.append(Program(sheet.parent))
@@ -280,10 +283,10 @@ def _ask(tool, a, sha: str, row: tuple) -> list[dict]:
 
 
 def waiting(a, tool, shas: list[str] | None = None) -> list[tuple]:
-    """Items of the right type that this version of the tool hasn't done, and that no person has written the text of."""
+    """Items of the right type that this version of the tool hasn't done, and that no person has written the text or the description of."""
     types = JOBS[tool.job]["types"]
     rows = a.db.execute(f"""SELECT i.sha, i.type, i.pages, i.name FROM items i WHERE i.type IN ({','.join('?' * len(types))})
-        AND NOT EXISTS (SELECT 1 FROM facts f WHERE f.about=i.sha AND (f.kind='searched' AND f.key=? OR f.kind='text' AND ?='text' AND (f.by IS NOT NULL OR f.tool='file-text')))""",
+        AND NOT EXISTS (SELECT 1 FROM facts f WHERE f.about=i.sha AND (f.kind='searched' AND f.key=? OR f.kind=? AND (f.by IS NOT NULL OR f.tool='file-text')))""",
                         (*types, label(tool), JOBS[tool.job]["kinds"][0])).fetchall()
     if shas is not None:
         wanted = set(shas)

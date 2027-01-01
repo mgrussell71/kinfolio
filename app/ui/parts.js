@@ -127,7 +127,7 @@ const KIND = { photo: ['\u25A3', 'Photo'], video: ['\u25B6', 'Video'], sound: ['
 const many = (n, one, more) => `${n.toLocaleString()} ${n === 1 ? one : more || `${one}s`}`;
 const day = (at) => (at ? new Date(/^\d{4}-\d\d-\d\d$/.test(at) ? `${at}T12:00` : at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 // Where an answer comes from: "Ruth said so on 3 May 2026", "from the folder name 1978-07"
-const TOOL = { 'folder-name': 'from the folder name', 'file-name': 'from the file name', faces: 'looks like it', gedcom: 'from the family tree file', gps: 'from the position', exif: 'from the camera' };
+const TOOL = { 'folder-name': 'from the folder name', 'file-name': 'from the file name', faces: 'looks like it', gedcom: 'from the family tree file', gps: 'from the position', exif: 'from the camera', describe: 'described by a tool' };
 const source = (a) => (!a ? '' : a.by ? `${a.by} said so${a.at ? `, ${day(a.at)}` : ''}` : a.note && a.note !== 'draft' ? a.note : TOOL[a.tool] || TOOL[(a.tool || '').split('/')[0]] || (a.status === 'stated' ? 'from the file itself' : a.tool ? `from the tool ${a.tool}` : ''));
 const percent = (sure) => (sure == null ? '' : `${Math.round(sure * 100)}% sure`);
 const her = (p) => (p.me ? 'your' : p.sex === 'F' ? 'her' : p.sex === 'M' ? 'his' : 'their'), them = (p) => (p.me ? 'you' : p.sex === 'F' ? 'her' : p.sex === 'M' ? 'him' : 'them');

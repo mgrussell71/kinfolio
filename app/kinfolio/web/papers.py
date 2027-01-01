@@ -10,10 +10,10 @@ _readers = {"at": 0.0, "found": {}}
 
 
 def readers() -> dict:
-    """Which tools for text are on this drive. Asking one for its version takes a moment, so the answer is kept for a minute."""
+    """Which tools for one item are on this drive. Asking one for its version takes a moment, so the answer is kept for a minute."""
     if not _readers["found"] or time.monotonic() - _readers["at"] > 60:
         there = {t.job for t in addons.tools()[0]}
-        _readers.update(at=time.monotonic(), found={job: job in there for job in ("text", "handwriting", "speech")})
+        _readers.update(at=time.monotonic(), found={job: job in there for job in ("text", "handwriting", "speech", "describe")})
     return dict(_readers["found"])
 
 

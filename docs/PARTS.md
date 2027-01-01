@@ -5,7 +5,7 @@ For the person who looks after KinFolio, or an AI that helps them. KinFolio uses
 - **Without them KinFolio starts,** shows its pages and says what is missing. It can't add photos, make small pictures or find faces then. The family's archive never depends on them.
 - **Nothing is fetched by itself.** Under *Settings, Updates* you see each part, its version, how large it is and where it comes from. Only then you choose.
 - **Only versions on the list are offered.** What arrives must have exactly the size and the checksum (SHA-256) of the list, and must start, before it takes the place of the old one. The version before is kept, with *Back to* beside it.
-- **Large ones apart:** *Speech* (1.1 GB) and *Speech, faster* (0.7 GB, only for an NVIDIA graphics card) are fetched only with their own *Get it*, never with the others.
+- **Large ones apart:** *Speech* (1.1 GB) and *Speech, faster* (0.7 GB, only for an NVIDIA graphics card) and *Pictures in words* (6.6 GB) are fetched only with their own *Get it*, never with the others.
 - **"Nobody has checked yet"** means that an address or checksum was never tried. KinFolio refuses to fetch it.
 
 ## Get or update a part

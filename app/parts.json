@@ -105,6 +105,18 @@
       "try": {"run": [["whisper-cli.exe", "--version"]], "says": "1.9.6"}
     },
     {
+      "name": "pictures", "title": "Pictures in words", "for": "Describing photos, so that you can search for what is in them (Qwen3.5)", "version": "b13880, 9B", "needed": false, "apart": true, "checked": true,
+      "checked_by": "2027-01-01: fetched, and equal to the checksums that GitHub gives for this release and Hugging Face for the model",
+      "licence": "Apache-2.0 (the model) and MIT (llama.cpp)", "source": "https://github.com/ggml-org/llama.cpp", "folder": "tools/vision", "make": null, "unpacked": 6661000000,
+      "files": [
+        {"address": "https://github.com/ggml-org/llama.cpp/releases/download/b13880/llama-b13880-bin-win-vulkan-x64.zip", "bytes": 31274323, "sha256": "7cdfd16bd222b31295d97ef27154d55a0604b097fa6231e773dd00152900b95a", "unpack": true,
+          "take": {"ggml-vulkan.dll": "ggml-vulkan.dll", "ggml-cpu-sapphirerapids.dll": "ggml-cpu-sapphirerapids.dll", "ggml-cpu-piledriver.dll": "ggml-cpu-piledriver.dll", "llama-server.exe": "llama-server.exe", "ggml-cpu-icelake.dll": "ggml-cpu-icelake.dll", "ggml-cpu-skylakex.dll": "ggml-cpu-skylakex.dll", "ggml-cpu-sse42.dll": "ggml-cpu-sse42.dll", "llama-server-impl.dll": "llama-server-impl.dll", "ggml-cpu-alderlake.dll": "ggml-cpu-alderlake.dll", "ggml-cpu-haswell.dll": "ggml-cpu-haswell.dll", "LICENSE-LLVM-OpenMP": "LICENSE-LLVM-OpenMP", "ggml-cpu-cascadelake.dll": "ggml-cpu-cascadelake.dll", "ggml-cpu-x64.dll": "ggml-cpu-x64.dll", "ggml.dll": "ggml.dll", "llama-common.dll": "llama-common.dll", "libomp.dll": "libomp.dll", "ggml-base.dll": "ggml-base.dll", "ggml-cpu-zen4.dll": "ggml-cpu-zen4.dll", "ggml-cpu-cannonlake.dll": "ggml-cpu-cannonlake.dll", "mtmd.dll": "mtmd.dll", "llama.dll": "llama.dll", "ggml-cpu-sandybridge.dll": "ggml-cpu-sandybridge.dll", "ggml-cpu-ivybridge.dll": "ggml-cpu-ivybridge.dll", "ggml-cpu-cooperlake.dll": "ggml-cpu-cooperlake.dll"}},
+        {"address": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf", "bytes": 5680522464, "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8", "as": "Qwen3.5-9B-Q4_K_M.gguf"},
+        {"address": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/mmproj-F16.gguf", "bytes": 918166080, "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f", "as": "mmproj-F16.gguf"}],
+      "owns": ["tools/vision"], "must": ["tools/vision/llama-server.exe", "tools/vision/Qwen3.5-9B-Q4_K_M.gguf", "tools/vision/mmproj-F16.gguf"],
+      "try": {"run": [["llama-server.exe", "--version"]], "says": "13880"}
+    },
+    {
       "name": "handwriting", "title": "Handwriting", "for": "Drafts of what handwritten letters say", "version": null, "needed": false, "checked": false, "checked_by": "Nothing was chosen yet. docs/tools/handwriting.md says what to look for",
       "licence": null, "source": null, "folder": "tools/addons/handwriting", "make": null, "files": [], "owns": ["tools/addons/handwriting"], "must": ["tools/addons/handwriting/addon.json"], "try": {}
     }

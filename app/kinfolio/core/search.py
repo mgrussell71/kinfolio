@@ -270,13 +270,13 @@ def group_rule(a, group: str) -> dict | None:
 
 
 def counts(a) -> dict:
-    """The numbers for a home page."""
+    """The numbers for a home page. Descriptions by a tool aren't in `review`: every photo may have one, and they are of use as they are."""
     db = a.db
     one = lambda q: db.execute(q).fetchone()[0]  # noqa: E731
     return {"items": one("SELECT count(*) FROM items"), "types": dict(db.execute("SELECT type, count(*) FROM items GROUP BY type")), "bytes": one("SELECT coalesce(sum(size),0) FROM items"),
             **{k: one(f"SELECT count(*) FROM entities WHERE type='{t}' AND root=id") for k, t in (("people", "person"), ("places", "place"), ("events", "event"), ("groups", "group"))},
             "undated": one("SELECT count(*) FROM items WHERE d0 IS NULL"), "settle": one("SELECT count(*) FROM review WHERE status='to be settled'"),
-            "review": one("SELECT count(*) FROM review WHERE status='suggested'"), "first": one("SELECT min(d0)/10000 FROM items WHERE d0>0"), "last": one("SELECT max(d1)/10000 FROM items WHERE d1<99990000")}
+            "review": one("SELECT count(*) FROM review WHERE status='suggested' AND kind<>'describe'"), "first": one("SELECT min(d0)/10000 FROM items WHERE d0>0"), "last": one("SELECT max(d1)/10000 FROM items WHERE d1<99990000")}
 
 
 # ---- the review page ----------------------------------------------------------------------------------------------------------------------

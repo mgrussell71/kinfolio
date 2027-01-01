@@ -1,7 +1,7 @@
 // What waits for an answer. #review, #review/<kind>, #review/settle
 'use strict';
 (() => {
-  const KIND2 = { who: ['Faces', 'Is this really them? The guesses that are less sure'], date: ['Dates', 'Guessed from names of folders and files'], title: ['Titles', 'Guessed from the file'], place: ['Places', 'From the position in the file'], text: ['Texts', 'Drafts read by a tool'], describe: ['Descriptions', 'Written by a tool'], event: ['Events', 'Likely the same occasion'], person: ['People', 'Who may be in it'], group: ['Albums', ''], same: ['The same person?', 'From the family tree'], words: ['Words', ''] };
+  const KIND2 = { who: ['Faces', 'Is this really them? The guesses that are less sure'], date: ['Dates', 'Guessed from names of folders and files'], title: ['Titles', 'Guessed from the file'], place: ['Places', 'From the position in the file'], text: ['Texts', 'Drafts read by a tool'], describe: ['Descriptions', 'Written by a tool. They can be searched already, so this can wait'], event: ['Events', 'Likely the same occasion'], person: ['People', 'Who may be in it'], group: ['Albums', ''], same: ['The same person?', 'From the family tree'], words: ['Words', ''] };
   const title = (kind) => (KIND2[kind] || [kind[0].toUpperCase() + kind.slice(1).replace(/_/g, ' '), ''])[0];
   const bare = (says) => says.replace(/^[A-Z][a-z ]{2,24}: /, '');
 

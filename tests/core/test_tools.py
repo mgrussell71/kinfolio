@@ -2,6 +2,9 @@
 import json
 import os
 import shutil
+import subprocess
+import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -10,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 import setup
-from kinfolio.core import addons, enhance, paths, search
+from kinfolio.core import addons, enhance, paths, search, vision
 from kinfolio.core.jobs import Job
 from kinfolio.core.paths import CoreError
 
@@ -29,7 +32,9 @@ for line in sys.stdin:
 '''
 
 
-class AddOns(setup.Family):
+class Drive(setup.Family):
+    """With a root of its own, where tools can be put."""
+
     def setUp(self):
         super().setUp()
         real = paths.program_root()
@@ -45,6 +50,8 @@ class AddOns(setup.Family):
             os.environ["KINFOLIO_ROOT"] = self.before
         super().tearDown()
 
+
+class AddOns(Drive):
     def add(self, name, job="handwriting", mode="good", text="Dear Clementine", **more):
         folder = self.drive / "tools/addons" / name
         folder.mkdir()
@@ -171,6 +178,107 @@ class AddOns(setup.Family):
             job = Job("x").run(addons.run, self.a, "speech", [film])
             self.assertEqual((job.state, job.error), ("stopped", None))
             self.assertEqual(len(addons.waiting(self.a, addons.pick("speech"), [film])), 1)
+
+
+# A stand-in for llama-server: it answers like the real one, or doesn't, as its mode says
+SERVER = """
+import json, os, sys, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+mode, options = sys.argv[1], sys.argv[2:]
+on_card = "--device" not in options
+if mode == "no driver" and on_card:
+    sys.exit("no room on the card")
+class Answer(BaseHTTPRequestHandler):
+    def log_message(self, *_): pass
+    def give(self, code, what):
+        data = json.dumps(what).encode()
+        self.send_response(code); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+    def do_GET(self): self.give(200, {})
+    def do_POST(self):
+        ask = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.headers["Authorization"] != "Bearer " + os.environ["LLAMA_API_KEY"]: return self.give(401, {})
+        if mode == "ends" and on_card: os._exit(3)
+        if mode == "slow": time.sleep(60)
+        if mode == "refuses": return self.give(400, {})
+        assert ask["messages"][0]["content"][0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+        self.give(200, {"choices": [{"finish_reason": "stop", "message": {"content": "Two children build\\n a sandcastle. "}, "logprobs": {"content": [{"logprob": 0}, {"logprob": -0.6931}]}}]})
+HTTPServer(("127.0.0.1", int(options[options.index("--port") + 1])), Answer).serve_forever()
+"""
+
+
+class Vision(Drive):
+    def setUp(self):
+        super().setUp()
+        self.photos = [s for s, in self.a.db.execute("SELECT sha FROM items WHERE type='photo' ORDER BY name LIMIT 3")]
+        folder = self.drive / "tools" / "vision"
+        folder.mkdir(parents=True)
+        self.addCleanup(shutil.rmtree, folder, True)
+        for name in ("llama-server.exe", "Qwen3.5-9B-Q4_K_M.gguf", "mmproj-F16.gguf"):
+            (folder / name).write_bytes(b"x")
+        (self.tmp / "server.py").write_text(SERVER, "utf-8")
+        self.started, real = [], subprocess.Popen
+
+        def start(command, **more):
+            self.started.append(real([sys.executable, str(self.tmp / "server.py"), self.mode, *command[1:]], **more))
+            self.command = command
+            return self.started[-1]
+        patch = mock.patch.object(vision.subprocess, "Popen", start)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.addCleanup(lambda: self.assertTrue(all(p.poll() is not None for p in self.started), "it never goes on by itself"))
+
+    def test_it_describes(self):
+        self.mode = "good"
+        self.assertEqual(addons.label(addons.pick("describe")), "describe/qwen Qwen3.5-9B-Q4_K_M")
+        self.a.say(self.photos[2], "describe", "The old pier", by="Ruth")
+        before = search.counts(self.a)["review"]
+        done = addons.run(None, self.a, "describe", self.photos)
+        self.assertEqual((done["items"], done["suggestions"], done["problems"]), (2, 2, []), "what a person described is left alone")
+        self.assertEqual(len(self.started), 1, "the model is read only once")
+        now = self.a.answer(self.photos[0], "describe")
+        self.assertEqual((now["value"], now["status"], now["sure"]), ("Two children build a sandcastle.", "suggested", .75))
+        self.assertEqual(search.find(self.a, {"words": "sandcastle"})["total"], 2)
+        self.assertEqual(search.counts(self.a)["review"], before, "thousands of them aren't questions that wait")
+        self.assertEqual(search.review_counts(self.a)["suggested"]["describe"], 2)
+        self.assertEqual(addons.run(None, self.a, "describe", self.photos)["items"], 0)
+        self.assertIn("127.0.0.1", self.command)
+        for option in ("-m", "--mmproj"):
+            self.assertNotIn(":", self.command[self.command.index(option) + 1], "paths begin in the root")
+
+    def test_without_the_graphics_card(self):
+        for self.mode in ("no driver", "ends"):
+            self.started.clear()
+            tool = vision.Vision()
+            picture = str(self.a.viewing(self.photos[0]))
+            self.assertTrue(tool.ask({"pictures": [picture]})["suggestions"])
+            self.assertTrue(tool.ask({"pictures": [picture]})["suggestions"])
+            tool.close()
+            self.assertEqual(len(self.started), 2, "the card once, then only the processor")
+
+    def test_a_picture_it_refuses(self):
+        self.mode = "refuses"
+        done = addons.run(None, self.a, "describe", self.photos[:2])
+        self.assertEqual((done["suggestions"], len(done["problems"]), len(self.started)), (0, 2, 1))
+        self.assertEqual(len(addons.waiting(self.a, addons.pick("describe"), self.photos[:2])), 2, "it is tried again the next time")
+
+    def test_stop(self):
+        self.mode = "slow"
+        job = Job("x").start(addons.run, self.a, "describe", self.photos[:1])
+        end = time.monotonic() + 20
+        while not self.started and time.monotonic() < end:
+            time.sleep(.05)
+        time.sleep(1)
+        begun = time.monotonic()
+        job.stop()
+        job.wait(20)
+        self.assertEqual((job.state, job.error), ("stopped", None))
+        self.assertLess(time.monotonic() - begun, 5)
+
+    def test_what_it_answers(self):
+        said = lambda text, why="stop": vision.Vision.suggest({"message": {"content": text}, "finish_reason": why})["suggestions"]  # noqa: E731
+        self.assertEqual(said(" "), [])
+        self.assertEqual(said("A dog on a beach. A man thr", "length")[0]["value"], "A dog on a beach.")
+        self.assertEqual(said("A dog on a be", "length"), [])
 
 
 class Enhance(setup.Family):

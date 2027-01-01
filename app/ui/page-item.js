@@ -164,13 +164,22 @@ function faceDialog(i, f) {
         } catch (e) { list.append(el('li', { class: 'error' }, e.message)); } } }, el('summary', {}, 'Who said what'), list);
         return d;
       }
+      // What can be seen in a photo: typed, or by the tool that describes pictures. Whether that tool is here is known a moment later, with the text
+      const seenIn = el('div', {});
+      function drawSeen() {
+        if (!i.describe && i.type !== 'photo') { seenIn.replaceChildren(); return; }
+        const tool = !i.describe && paperThere && paperThere.tools && paperThere.tools.describe;
+        seenIn.replaceChildren(fact('Seen in it', 'describe', i.describe), tool ? el('div', { class: 'row tight' }, button('Describe this picture', async () => {
+          const how = await online('describe'); if (!how) return; const j = await follow(await ask('tools/run', { job: 'describe', items: [sha], ...how }));
+          if (j && j.result && !j.result.suggestions) undoNotice(j.result.problems.length ? `It didn\u2019t work: ${j.result.problems[0].why}` : j.result.items ? 'The tool had nothing to say' : 'The tool has done this one before'); await refresh(); }, 'small')) : '');
+      }
       function drawInfo() {
         heading(name());
         const then = chron.homeOf({ date: i.date && i.date.value });
         const nodes = [fact('Title', 'title', i.title, { big: true }), i.title ? null : el('div', { class: 'fact' }, el('div', { class: 'factLine' }, el('h1', { class: 'untitled' }, paperish ? i.name : i.when && i.when !== 'Date not known' ? `${KIND[i.type][1]}, ${i.when}` : `${KIND[i.type][1]} without a date`), button('Give it a title', () => { const t = fact('Title', 'title', null, {}); info.firstChild.replaceWith(t); t.querySelector('button').click(); }, 'quiet small'))),
           paperish ? paper : null, fact('Date', 'date', i.date, { hint: DATES }), then ? el('p', { class: 'small' }, link('What else happened then', 'time', [then])) : null, storiesOf(), el('section', { class: 'plain' }, tied('Place', 'place'), tied('Event', 'event'), tied('Albums', 'group'), i.type === 'photo' && !i.links.some((l) => l.role === 'wrote' || l.role === 'about') ? el('details', {}, el('summary', {}, 'It is a letter, or about somebody'), roles('wrote', 'Written by'), roles('about', 'About')) : [roles('wrote', 'Written by'), roles('about', 'About')],
-            i.describe ? fact('Seen in it', 'describe', i.describe) : null, fact('Note', 'note', i.note)), paperish ? null : paper, file(), past()].filter(Boolean);
-        info.replaceChildren(...nodes);
+            seenIn, fact('Note', 'note', i.note)), paperish ? null : paper, file(), past()].filter(Boolean);
+        info.replaceChildren(...nodes); drawSeen();
       }
 
       // ---- what is written on it
@@ -231,7 +240,7 @@ function faceDialog(i, f) {
       host.append(bar, rack ? rack.node : '', el('div', { class: `one ${paperish ? 'paperOne' : ''}` }, el('div', { class: 'seen' }, show, people, better, below), info));
       drawPeople(); drawInfo(); drawBetter();
       if (mine.query.tell) { const area = info.querySelector('.tell textarea'); area.scrollIntoView({ block: 'center' }); area.focus({ preventScroll: true }); }
-      loadPaper().then(() => { if (paperish && !mine.gone) drawPaper(); }).catch((e) => { paper.append(el('summary', {}, 'What is written'), el('p', { class: 'muted' }, e.message)); });
+      loadPaper().then(() => { if (mine.gone) return; if (paperish) drawPaper(); if (!seenIn.querySelector('textarea')) drawSeen(); }).catch((e) => { paper.append(el('summary', {}, 'What is written'), el('p', { class: 'muted' }, e.message)); });
       near().catch((e) => { if (!mine.gone) below.append(el('p', { class: 'muted' }, e.message)); });
       off.push(keys((e) => {
         if (e.key === 'ArrowLeft') step(-1).catch((x) => banner(x.message)); else if (e.key === 'ArrowRight') step(1).catch((x) => banner(x.message));
