@@ -5,6 +5,7 @@ from kinfolio.web.people import DATES, card, change, fact_value, learn, named, n
 
 MOST = 160   # people drawn at once
 WHOLE = 5000   # and with the whole family
+OPENED = 600   # and with relatives who were asked for one by one
 
 
 def start(k) -> str | None:
@@ -17,10 +18,22 @@ def start(k) -> str | None:
     return max(tree.people, key=lambda p: (near(p) > 1, n.get(p, 0), near(p), p), default=None)
 
 
+def beside(tree, shown) -> list[tuple]:
+    """Brothers and sisters in the drawing who have no parent in it to hang from: those nobody named the parents of, and those whose parents stand above the top row."""
+    pairs = {(a, b) for a in shown for b in tree.sibs.get(a, ()) if b in shown and a < b}
+    for parent in sorted({q for p in shown for q in tree.parents.get(p, ()) if q not in shown}):
+        row = [c for c in tree.by_birth(tree.children[parent]) if c in shown]
+        for a, b in zip(row, row[1:]):          # each with the next one: together one bar over all of them
+            if not any(q in shown for q in set(tree.parents[a]) & set(tree.parents[b])):
+                pairs.add((min(a, b), max(a, b)))
+    return sorted(pairs)
+
+
 @call("tree/around")
 def around(k, ask):
     """The people around one person: `up` generations before, `down` after, with partners, brothers and sisters. The page draws it.
-    whole: everybody who is linked to this person in any way."""
+    whole: everybody who is linked to this person in any way. open: [[person, "up" | "down" | "beside"], ...], whose parents, children,
+    or brothers, sisters and partners are wanted as well."""
     tree = k.tree()
     focus = k.root_of(ask["person"]) if ask.get("person") else start(k)
     if not focus and not ask.get("person"):
@@ -30,11 +43,11 @@ def around(k, ask):
     up, down = min(int(ask.get("up", 2)), 8), min(int(ask.get("down", 2)), 8)
     level, waiting, cut = {focus: 0}, [], False
 
-    def take(those, at) -> list[str]:
+    def take(those, at, most=MOST) -> list[str]:
         nonlocal cut
         new = [p for p in tree.by_birth(those) if p not in level]
-        cut = cut or len(level) + len(new) > MOST
-        new = new[:MOST - len(level)]
+        cut = cut or len(level) + len(new) > most
+        new = new[:max(0, most - len(level))]
         level.update(dict.fromkeys(new, at))
         return new
 
@@ -56,12 +69,20 @@ def around(k, ask):
     if ask.get("wide") and not whole:     # the brothers and sisters of parents and grandparents too
         for p in [p for p, at in level.items() if at < 0]:
             take(tree.siblings(p), level[p])
+    for person, what in [] if whole else ask.get("open") or []:       # in the order they were opened: one can stand on another
+        if (p := k.root_of(person)) in level:
+            if what == "up":
+                take(tree.parents.get(p, ()), level[p] - 1, OPENED)
+            elif what == "down":
+                take(tree.children.get(p, ()), level[p] + 1, OPENED)
+            else:
+                take({**tree.siblings(p), **tree.partners.get(p, {})}, level[p], OPENED)
     hidden = lambda those: sum(1 for p in those if p not in level)  # noqa: E731
     people = [{**card(k, p), "level": at, "more": {"parents": hidden(tree.parents.get(p, ())), "children": hidden(tree.children.get(p, ())),
                "partners": hidden(tree.partners.get(p, ())), "siblings": hidden(tree.siblings(p))}} for p, at in level.items()]
     return {"focus": focus, "people": people, "parents": [{"child": c, "parent": p, "how": how} for c in level for p, how in tree.parents.get(c, {}).items() if p in level],
             "partners": [{"a": a, "b": b, **{n: link.get(n) for n in ("kind", "from", "to", "ended")}} for a in level for b, link in tree.partners.get(a, {}).items() if b in level and a < b],
-            "siblings": [{"a": a, "b": b} for a in level for b in sorted(tree.sibs.get(a, ())) if b in level and a < b],
+            "siblings": [{"a": a, "b": b} for a, b in beside(tree, level)],
             "cut": cut, "whole": whole, "total": len(tree.people)}
 
 

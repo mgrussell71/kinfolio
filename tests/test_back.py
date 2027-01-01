@@ -26,7 +26,7 @@ class Back(unittest.TestCase):
             b.js("void document.getElementById('back').click()")
             b.wait(head("Elena Marsh"))
             b.wait(f"Math.abs(document.getElementById('detail').scrollTop - {far}) < 3")      # where somebody was reading
-            b.wait("document.getElementById('back').title === 'Back to Family tree'")
+            b.wait("document.getElementById('back').title === 'Back to your family tree'")
             b.js("void document.getElementById('back').click()")
             b.wait("location.hash === '#tree' && document.querySelector('.canvas')")
             self.assertEqual(b.problems, [])

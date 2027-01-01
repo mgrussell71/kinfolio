@@ -344,7 +344,8 @@ class Flows(unittest.TestCase):
             b.wait(f"document.querySelectorAll('.kinSpot').length === {near}")
             b.press("The whole family")
             b.wait(f"document.querySelectorAll('.kinSpot').length === {all_}")
-            b.js("void [...document.querySelectorAll('.kinCard')].find(c => c.textContent.includes('Walter Vale')).click()")     # somebody in it: the tree around them
+            b.js("void [...document.querySelectorAll('.kinCard')].find(c => c.textContent.includes('Walter Vale')).click()")     # somebody in it: who that is, and from there the tree around them
+            b.press("The tree around him")
             b.wait("document.querySelector('.kinSpot.focus .name').textContent === 'Walter Vale' && document.querySelector('.sheet:not(.hidden)')")
             self.assertEqual(b.problems, [])
 

@@ -3,7 +3,7 @@
 'use strict';
 
 // <layout>
-// t = { focus, whole (everybody is in it, also cousins and in-laws), people: [{ id, level, sex, born }], parents: [{ child, parent, how }], partners: [{ a, b, kind, ended }], siblings: [{ a, b }] (those whose parents nobody named) }
+// t = { focus, whole (everybody is in it, also cousins and in-laws), people: [{ id, level, sex, born }], parents: [{ child, parent, how }], partners: [{ a, b, kind, ended }], siblings: [{ a, b }] (those without a parent in the drawing) }
 // -> { at: Map(id -> { x, y }) (the middle of the card's top), lines: [{ kind, d, how, x, y, pair }], route(a, b) (a path between parent and child, or partners), box: { l, t, r, b } }
 function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck = 34 } = {}) {
   const who = new Map(t.people.map((p) => [p.id, p])), at = new Map(), placed = new Set(), step = W + gap, row = (level) => level * (H + rise);
@@ -49,20 +49,24 @@ function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck 
   }
 
   // Somebody with their brothers and sisters, and everybody above them. side: where the brothers and sisters go, so that a couple stands together.
-  function above(id, side) {
+  function above(id, side, couple = []) {
     const n = level(id), block = empty(); placed.add(id);
     const parents = [...new Set((up.get(id) || []).map((l) => l.parent))].filter((p) => free(p, n - 1)).sort((a, b) => (who.get(a).sex === 'F') - (who.get(b).sex === 'F') || byAge(a, b));
     const all = new Set((up.get(id) || []).map((l) => l.parent)), near = linked(id), kin = t.people.map((p) => p.id).filter((p) => free(p, n) && (near.includes(p) || (up.get(p) || []).some((l) => all.has(l.parent)))).sort(byAge);
     kin.forEach((p) => placed.add(p));
+    const withOwn = (them) => them.flatMap((p) => { const own = (mates.get(p) || []).map((m) => m.id).filter((m) => free(m, n) && !couple.includes(m)).sort(byAge); own.forEach((m) => placed.add(m)); return [p, ...own]; });      // partners who are no parent here stand next to their own one
     if (side === 'both') {      // the one in the middle: with partners and everybody below; the older ones to the left, the younger to the right
       join(block, below(id));
       let [l, r] = block.edge.get(n);
-      for (const p of kin.filter((q) => byAge(q, id) < 0).reverse()) { spot(block, p, l - gap - W / 2); l -= step; }
-      for (const p of kin.filter((q) => byAge(q, id) > 0)) { spot(block, p, r + gap + W / 2); r += step; }
-    } else (side === 'left' ? [...kin, id] : [id, ...kin]).forEach((p, i) => spot(block, p, i * step));
+      for (const p of withOwn(kin.filter((q) => byAge(q, id) < 0).reverse())) { spot(block, p, l - gap - W / 2); l -= step; }
+      for (const p of withOwn(kin.filter((q) => byAge(q, id) > 0))) { spot(block, p, r + gap + W / 2); r += step; }
+    } else {
+      const line = withOwn([id, ...(side === 'left' ? [...kin].reverse() : kin)]); if (side === 'left') line.reverse();
+      line.forEach((p, i) => spot(block, p, i * step));
+    }
     if (parents.length) {
       let over = null; const seen = [];
-      parents.forEach((p, i) => { if (placed.has(p)) return; seen.push(p); const one = above(p, i === 0 && parents.length > 1 ? 'left' : 'right'); over = over ? join(over, shift(one, room(over, one, i ? wide : gap))) : one; });
+      parents.forEach((p, i) => { if (placed.has(p)) return; seen.push(p); const one = above(p, i === 0 && parents.length > 1 ? 'left' : 'right', parents); over = over ? join(over, shift(one, room(over, one, i ? wide : gap))) : one; });
       if (over) {
         const xs = seen.map((p) => xOf(over, p)), mid = (Math.min(...xs) + Math.max(...xs)) / 2, own = [id, ...kin].map((p) => xOf(block, p));
         join(block, shift(over, (Math.min(...own) + Math.max(...own)) / 2 - mid));
@@ -71,8 +75,8 @@ function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck 
     return block;
   }
 
-  // The whole family: one block for each line of descent, from its oldest down. The next one hangs on somebody who has a place already, and comes as near as there is room.
-  function everybody() {
+  // Everybody who is left after the first block: one block for each line of descent, from its oldest down. Each hangs on somebody who has a place already, and comes as near as there is room.
+  function hang(begin) {
     const all = empty(), taken = new Map(), x = new Map(), line = [];
     const near = (id) => [...(up.get(id) || []).map((l) => l.parent), ...(mates.get(id) || []).map((m) => m.id), ...(beside.get(id) || []), ...(down.get(id) || []).map((l) => l.child)];
     const oldest = (id) => { for (;;) { const p = (up.get(id) || []).map((l) => l.parent).filter((q) => free(q, level(id) - 1)); if (!p.length) return id; id = p.find((q) => up.has(q)) || p[0]; } };
@@ -83,16 +87,18 @@ function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck 
       for (const [l, r] of no) { if (l >= end) { if (want > begin && want < end) dx = want - begin < end - want ? begin : end; begin = l; end = r; } else end = Math.max(end, r); }
       shift(block, dx); for (const [n, e] of block.edge) put(taken, n, e); for (const s of block.spots) { x.set(s[0], s[1]); line.push(s[0]); all.spots.push(s); }
     };
-    settle(below(oldest(t.focus)), 0);
+    settle(begin(oldest), 0);
     for (const id of line) for (const r of near(id)) if (!placed.has(r)) {
-      const block = below(oldest(r)), those = new Set(near(id)), xs = block.spots.filter((s) => those.has(s[0])).map((s) => s[1]);
+      let block = below(oldest(r));
+      if ((up.get(r) || []).some((l) => l.parent === id)) for (const c of (down.get(id) || []).map((l) => l.child).filter((c) => free(c, level(r))).sort(byAge)) if (!placed.has(c)) { const one = below(c); block = join(block, shift(one, room(block, one, gap))); }      // the children of one parent stay together
+      const those = new Set(near(id)), xs = block.spots.filter((s) => those.has(s[0])).map((s) => s[1]);
       settle(block, x.get(id) - (xs.length ? xs.reduce((a, b) => a + b) / xs.length : 0));
     }
     for (const s of all.spots) stretch(all, s[2], s[1] - W / 2, s[1] + W / 2);
     return all;
   }
 
-  const whole = !who.has(t.focus) ? empty() : t.whole ? everybody() : above(t.focus, 'both');
+  const whole = !who.has(t.focus) ? empty() : hang((oldest) => (t.whole ? below(oldest(t.focus)) : above(t.focus, 'both')));
   // Whoever is left (somebody who is reached in another way) stands at the end of their row
   for (const p of t.people) if (!placed.has(p.id)) { const one = empty(); placed.add(p.id); spot(one, p.id, 0); join(whole, shift(one, room(whole, one, wide))); }
   // One person in two rows can't be; two cards on one spot can't be either: push apart what still touches

@@ -2,10 +2,10 @@
 
 /* The tree */
 #page:has(> .p-tree) { height: 100%; } .p-tree { height: 100%; max-width: none; padding: 0; position: relative; overflow: clip; } .p-tree:has(.welcome), .p-tree.asList { overflow: visible; padding: 16px 24px 28px; max-width: 1280px; height: auto; }
-.p-tree:has(> .treeView) { display: flex; } .p-tree > .treeView { flex: 1; }
-.stage { display: flex; height: 100%; } .canvas { position: relative; flex: 1; min-width: 0; }
+.treeFrame { display: flex; flex-direction: column; height: 100%; }
+.stage { display: flex; flex: 1; min-height: 0; } .canvas { position: relative; flex: 1; min-width: 0; }
 .treeView { width: 100%; height: 100%; overflow: clip; position: relative; cursor: grab; touch-action: none; user-select: none; } .treeView.grabbed { cursor: grabbing; }
-.treeBar { position: absolute; z-index: 4; left: 16px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .treeBar .row { margin: 0; padding: 4px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; } .asList .treeBar { position: static; margin-bottom: 14px; }
+.treeBar { padding: 10px 16px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .treeBar .row { margin: 0; padding: 4px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; } .asList .treeBar { padding: 0; margin-bottom: 14px; }
 .treeNotes { background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; padding: 3px 11px; } .treeNotes p { margin: 0; } 
 .zoom { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 6px; }
 .world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; } .gliding .world { transition: transform .42s cubic-bezier(.3, .1, .2, 1); }
@@ -18,14 +18,14 @@
 /* Drawn small, the words grow within their card, so that they can still be read */
 .far .kinCard { padding: 0 2px; } .far .kinCard .name { margin-top: 3px; font-size: var(--box); line-height: 1.1; } .far .kinCard .word, .far .kinCard .when { font-size: var(--body); line-height: 1.2; } .far .kinCard .when { letter-spacing: -.01em; } .far .more { font-size: var(--body); } .far .ink text { font-size: var(--body); }
 /* The whole family from far away: only faces */
-.tiny .kinCard > :not(.face) { visibility: hidden; } .tiny .kinCard .face { --face: 130px; font-size: var(--title); } .tiny .kinSpot.focus .face { background: var(--change); color: var(--panel); } .many .kinSpot.fresh { animation: none; }
+.tiny .kinCard > :not(.face) { visibility: hidden; } .tiny .kinCard .face { --face: 130px; font-size: var(--title); } .tiny .kinSpot.focus .face, .tiny .kinSpot.picked .face { background: var(--change); color: var(--panel); } .many .kinSpot.fresh { animation: none; }
 .kinCard:hover::before { border-color: var(--change); background: var(--hover); } .kinCard:focus-visible { outline-offset: 4px; }
-.kinSpot.focus .kinCard::before { border: 2px solid var(--change); background: var(--change-soft); } .kinSpot.focus .face, .kinSpot.on .face { box-shadow: 0 0 0 3px var(--change); } .kinSpot.focus .when { color: var(--text); } .kinSpot.on .kinCard::before { border-color: var(--change); }
+.kinSpot.focus .kinCard::before, .kinSpot.picked .kinCard::before { border: 2px solid var(--change); background: var(--change-soft); } .kinSpot.focus .face, .kinSpot.picked .face, .kinSpot.on .face { box-shadow: 0 0 0 3px var(--change); } .kinSpot.focus .when { color: var(--text); } .kinSpot.on .kinCard::before { border-color: var(--change); }
 .kinSpot.ghost .kinCard::before { border: 1px dashed var(--edge); background: none; } .face.plus { background: var(--panel); color: var(--change); font-size: var(--title); }
 .more { position: absolute; padding: 0 8px; font-size: var(--small); border-radius: 11px; line-height: 20px; } .more.up { top: 24px; right: 2px; } .more.down { bottom: -11px; left: 50%; translate: -50% 0; } .more.beside { top: 24px; left: 2px; }
 .sheet { width: 330px; flex: none; overflow: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 18px 18px 26px; text-align: center; position: relative; } .sheet h2 { font: 700 var(--title)/1.2 var(--book); margin-top: 10px; } .sheet h3 { font-size: var(--small); margin-top: 14px; } .sheet .sentence { color: var(--change); font-weight: 600; } .sheetClose { position: absolute; right: 8px; top: 8px; } .sheet .shelf { margin-top: 10px; } .sheet .shelf .tile { flex-basis: 122px; }
 @media (max-width: 500px) { .asList .count { display: none; } }
-@media (max-width: 700px) { .stage { flex-direction: column; } .sheet { width: auto; max-height: 52%; border-left: 0; border-top: 1px solid var(--line); padding-top: 12px; } .sheet .face.big { width: 64px; height: 64px; } .treeBar { left: 8px; top: 8px; } }
+@media (max-width: 700px) { .stage { flex-direction: column; } .sheet { width: auto; max-height: 52%; border-left: 0; border-top: 1px solid var(--line); padding-top: 12px; } .sheet .face.big { width: 64px; height: 64px; } .treeBar { padding: 8px 8px 4px; } }
 .welcome { max-width: 1000px; margin: 5vh auto 0; text-align: center; } .welcome .lead { margin: 8px 0 26px; } .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; } .way { display: grid; justify-items: center; align-content: start; grid-template-rows: auto auto 1fr auto; gap: 8px; padding: 24px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .lists { gap: 0 34px; } .wholist li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); } .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 7px 4px; color: var(--text); text-decoration: none; border-radius: 8px; } .who:hover { background: var(--hover); } .who .grow { display: grid; min-width: 0; flex: 1 1 100px; } .lists h3 { margin-top: 14px; font-size: var(--small); }
 

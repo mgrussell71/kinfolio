@@ -81,7 +81,8 @@ const visits = { titles: new Map(), down: new Map(), now: null, key: () => (wind
     b.disabled = !can; b.title = !can ? 'Nothing to go back to yet' : title ? `Back to ${title}` : 'Back to the page before'; b.setAttribute('aria-label', can && title ? b.title : 'Back');
   } };
 $('back').addEventListener('click', () => history.back());
-function heading(text) { document.title = text && text !== 'KinFolio' ? `${text} - KinFolio` : 'KinFolio'; visits.titles.set(visits.key(), text && text !== 'KinFolio' ? text : 'the welcome page'); }
+// back: how the Back button calls it, when that is different
+function heading(text, back = text) { document.title = text && text !== 'KinFolio' ? `${text} - KinFolio` : 'KinFolio'; visits.titles.set(visits.key(), text && text !== 'KinFolio' ? back : 'the welcome page'); }
 
 function readRoute(keepFocus) {
   const first = !route.name;
