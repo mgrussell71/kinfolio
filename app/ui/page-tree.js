@@ -2,8 +2,8 @@
 'use strict';
 (() => {
   const NS = 'http://www.w3.org/2000/svg', svg = (tag, attrs, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); e.append(...kids); return e; };
-  const GENERATION = { '-4': 'Great-great-grandparents', '-3': 'Great-grandparents', '-2': 'Grandparents', '-1': 'Parents', 0: 'The same generation', 1: 'Children', 2: 'Grandchildren', 3: 'Great-grandchildren' };
-  const generation = (n) => GENERATION[n] || (n < 0 ? `${-n} generations before` : `${n} generations after`);
+  const GENERATION = { '-3': 'Great-grandparents', '-2': 'Grandparents', '-1': 'Parents', 0: 'The same generation', 1: 'Children', 2: 'Grandchildren', 3: 'Great-grandchildren' };
+  const generation = (n) => GENERATION[n] || (n < 0 ? `${-n - 2}x great-grandparents` : `${n - 2}x great-grandchildren`);
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // The drawing stays when the tree moves to somebody else (and when the page is left), so that the cards can glide to their new places.

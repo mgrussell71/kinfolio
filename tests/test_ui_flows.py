@@ -286,6 +286,24 @@ class Flows(unittest.TestCase):
             b.wait("document.querySelector('#page h1')?.textContent.includes('Clementine Quill')")
             self.assertEqual(b.problems, [])
 
+    def test_a_card_shows_the_whole_name(self):
+        """The name comes first: a long relation never pushes it out of the card, drawn large or small."""
+        with Rig(samples=True) as r, Hands() as b:
+            me, above = r.ask("tree/around")["focus"], r.ask("tree/list", words="Ambrose Vale")["people"][0]["id"]
+            for n in range(6):
+                r.ask("who/add", name=f"Bartholomew{n} Featherstone", other=above, sex="M", born="1785", **{"as": "parent"})
+                above = r.ask("tree/list", words=f"Bartholomew{n}")["people"][0]["id"]
+            r.ask("who/set", by="Elena", me=me)          # who/add is for adding yourself
+            b.begin(r)
+            b.go(f"#tree/{above}")
+            b.wait("document.querySelector('.kinSpot.focus .name')?.textContent === 'Bartholomew5 Featherstone'")
+            self.assertEqual(b.js("document.querySelector('.kinSpot.focus .word').textContent"), "your 6x great-grandfather")
+            for far in ("false", "true"):
+                cut = b.js(f"(() => {{ document.querySelector('.treeView').classList.toggle('far', {far}); return [...document.querySelectorAll('.kinCard')].filter(c => {{ const end = c.getBoundingClientRect().bottom + 1;"
+                           " return [...c.querySelectorAll('.name, .word, .when')].some(e => e.scrollHeight > e.clientHeight + 2 || e.getBoundingClientRect().bottom > end); }).map(c => c.innerText); })()")
+                self.assertEqual(cut, [], f"cut off, far={far}")
+            self.assertEqual(b.problems, [])
+
     def test_the_tree_around_somebody_without_known_parents(self):
         with Rig(samples=True) as r, Hands() as b:
             old = r.ask("tree/list", words="Ambrose Vale")["people"][0]["id"]

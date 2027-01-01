@@ -5,7 +5,7 @@
 // <layout>
 // t = { focus, people: [{ id, level, sex, born }], parents: [{ child, parent, how }], partners: [{ a, b, kind, ended }], siblings: [{ a, b }] (those whose parents nobody named) }
 // -> { at: Map(id -> { x, y }) (the middle of the card's top), lines: [{ kind, d, how, x, y, pair }], route(a, b) (a path between parent and child, or partners), box: { l, t, r, b } }
-function layoutTree(t, { W = 150, H = 150, gap = 18, wide = 34, rise = 66, neck = 34 } = {}) {
+function layoutTree(t, { W = 150, H = 170, gap = 18, wide = 34, rise = 66, neck = 34 } = {}) {
   const who = new Map(t.people.map((p) => [p.id, p])), at = new Map(), placed = new Set(), step = W + gap, row = (level) => level * (H + rise);
   const born = (id) => { const y = /-?\d{3}[\dX]/.exec((who.get(id) || {}).born || ''); return y ? Number(y[0].replace(/X/g, '5')) : 99999; };
   const byAge = (a, b) => born(a) - born(b) || (a < b ? -1 : 1);

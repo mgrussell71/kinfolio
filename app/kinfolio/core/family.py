@@ -129,9 +129,14 @@ def _pick(sex, she: str, he: str, they: str) -> str:
     return {"F": she, "M": he}.get(sex, they)
 
 
+def _greats(times: int) -> str:
+    """Once it is written out; from two on they are counted, so that it stays short: "2x great-"."""
+    return "" if times <= 0 else "great-" if times == 1 else f"{times}x great-"
+
+
 def _great(steps: int, word: str) -> str:
-    """steps 0: the word itself; 1: grand...; 2: great-grand..."""
-    return word if steps <= 0 else "great-" * (steps - 1) + "grand" + word
+    """steps 0: the word itself; 1: grand...; 2: great-grand...; 3: 2x great-grand..."""
+    return word if steps <= 0 else _greats(steps - 1) + "grand" + word
 
 
 def _word(tree: Tree, one: str, two: str, up: int, down: int) -> str:
@@ -147,9 +152,9 @@ def _word(tree: Tree, one: str, two: str, up: int, down: int) -> str:
     if up == down == 1:
         return ("half-" if tree.siblings(one).get(two) == "half" else "") + _pick(sex, "sister", "brother", "sibling")
     if down == 1:
-        return "great-" * (up - 2) + _pick(sex, "aunt", "uncle", "aunt or uncle")
+        return _greats(up - 2) + _pick(sex, "aunt", "uncle", "aunt or uncle")
     if up == 1:
-        return "great-" * (down - 2) + _pick(sex, "niece", "nephew", "niece or nephew")
+        return _greats(down - 2) + _pick(sex, "niece", "nephew", "niece or nephew")
     degree, removed = min(up, down) - 1, abs(up - down)
     word = f"{ {1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth'}.get(degree, f'{degree}th')} cousin"
     return word + ({0: "", 1: " once removed", 2: " twice removed"}.get(removed, f" {removed} times removed"))

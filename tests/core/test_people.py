@@ -70,6 +70,21 @@ class Tree(setup.Family):
         self.assertIsNone(family.relationship(a, new, people["Ida Vale"])["word"])
         self.assertIn("doesn't know yet", family.relationship(a, new, people["Ida Vale"])["sentence"])
 
+    def test_many_greats_are_counted(self):
+        a, people = self.a, self.tree()
+        me, above, words = people["Oscar Lindqvist"], people["Ambrose Vale"], []
+        for n in range(4):
+            new = a.new("person", f"Older {n}", by="Ruth", sex="M")
+            family.link_parent(a, above, new, by="Ruth")
+            words.append(family.relationship(a, me, new)["word"])
+            above = new
+        self.assertEqual(words, ["2x great-grandfather", "3x great-grandfather", "4x great-grandfather", "5x great-grandfather"])
+        self.assertEqual(family.relationship(a, me, above)["sentence"], "Older 3 is your 5x great-grandfather")
+        self.assertEqual(family.relationship(a, above, me)["word"], "5x great-grandson")
+        aunt = a.new("person", "An Aunt", by="Ruth", sex="F")
+        family.link_parent(a, aunt, above, by="Ruth")
+        self.assertEqual((family.relationship(a, me, aunt)["word"], family.relationship(a, aunt, me)["word"]), ("5x great-aunt", "5x great-nephew"))
+
     def test_dates_and_lettering(self):
         for text, want in (("ABT 1902", "1902~"), ("BET 1900 AND 1905", "1900/1905"), ("BEF JUN 1950", "../1950-06"), ("AFT 1950", "1950/.."), ("12 NOV 1979", "1979-11-12"), ("FROM 1914 TO 1918", "1914/1918"),
                            ("INT 1900 (about then)", "1900"), ("unknown", None), ("@#DFRENCH R@ 1 VEND 2", None), ("", None), ("30 FEB 1900", None)):
