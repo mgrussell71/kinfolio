@@ -1,5 +1,6 @@
 """The server: when it stops, who it answers, and a real start, restart and quit from a copy without git."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -76,6 +77,8 @@ class Live(unittest.TestCase):
     def test_start_restart_quit(self):
         with tempfile.TemporaryDirectory(prefix="kinfolio test ", ignore_cleanup_errors=True) as folder:
             root = Path(folder)
+            os.environ["KINFOLIO_PC"] = str(root / "pc")      # who is speaking: never in the real place
+            self.addCleanup(os.environ.pop, "KINFOLIO_PC", None)
             for one in ("app", "runtime"):
                 shutil.copytree(ROOT / one, root / one, ignore=shutil.ignore_patterns("__pycache__"))
             shutil.copy(ROOT / "Start.cmd", root)

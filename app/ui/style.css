@@ -22,7 +22,7 @@ ul, ol { list-style: none; }
 .hidden { display: none !important; }
 :focus-visible { outline: 2px solid var(--change); outline-offset: 2px; }
 #detail:focus, h1:focus { outline: none; }
-.skip { position: absolute; left: -999px; }
+.skip { position: absolute; left: 0; top: 0; } .skip:not(:focus) { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }      /* read aloud, not seen: far to the left isn't out of sight inside a tile */
 .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--panel); padding: 6px 10px; }
 .muted { color: var(--muted); } .small { font-size: var(--small); }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; } .row.tight { margin: 4px 0; gap: 6px; }

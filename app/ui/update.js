@@ -12,8 +12,8 @@ const updateState = () => (!updates ? '' : updates.newer ? 'warn' : updates.curr
 function drawUpdates() {
   const b = $('updateButton'), s = updateWork ? '' : updateState();
   if (about.checkout) {
-    b.textContent = 'Development copy'; b.title = 'This is a git checkout: it is updated with git';
-    $('updates').replaceChildren(formRow('This version', el('p', { id: 'appVersion' }, 'Git checkout, for developing the app'), 'It is updated with git, not from here.'));
+    b.textContent = 'Development copy'; b.title = 'The copy the program is made in: it never updates itself';
+    $('updates').replaceChildren(formRow('This version', el('p', { id: 'appVersion' }, 'The copy the program is made in'), 'It is updated with git, not from here.'));
     return;
   }
   b.className = `small ${s}`;

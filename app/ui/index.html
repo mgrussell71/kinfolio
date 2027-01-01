@@ -8,46 +8,64 @@
 <script src="theme.js"></script>
 <link rel="stylesheet" href="palettes.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="time.css">
+<link rel="stylesheet" href="find.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">KinFolio</div>
+  <a id="home" class="brand" href="#home" title="The welcome page">KinFolio</a>
   <div id="machine" class="machine"></div>
   <button id="updateButton" class="small" aria-live="polite">Check for updates</button>
   <button id="help" class="small" title="A short walk through KinFolio, step by step">Help</button>
-  <button id="settings" class="small" title="Updates, and light or dark">Settings</button>
+  <button id="settings" class="small" title="You, AI tools, updates, and light or dark">Settings</button>
   <button id="restart" class="small" title="Start KinFolio again in this window">Restart app</button>
   <button id="quit" class="small" title="Stop KinFolio. Closing its window does the same.">Quit</button>
 </header>
 <div id="banner" class="banner hidden" role="alert"><span id="bannerText"></span><button id="bannerClose" class="small">Close</button></div>
 <div id="app">
-  <nav id="rail" aria-label="Places"><div id="places"><a class="place" href="#start">Start</a></div></nav>
+  <div id="rail">
+    <button id="back" title="Nothing to go back to yet" disabled><span aria-hidden="true">&#8592;</span> <span class="word">Back</span></button>
+    <button id="menuButton" aria-expanded="false" aria-controls="places"><span aria-hidden="true">&#9776;</span> <span class="skip">Menu: </span><span id="menuName"></span></button>
+    <nav id="places" aria-label="KinFolio">
+      <div class="group" role="group" aria-labelledby="lookBack">
+        <span class="groupName" id="lookBack">Look back</span>
+        <a class="place" href="#tree">Family tree</a>
+        <a class="place" href="#chronicle">Chronicle</a>
+        <a class="place" href="#events">Events</a>
+        <a class="place" href="#places">Places</a>
+        <a class="place" href="#stories">Stories</a>
+        <a class="place" href="#find">Photos and papers</a>
+      </div>
+      <div class="group" role="group" aria-labelledby="lookAfter">
+        <span class="groupName" id="lookAfter">Look after</span>
+        <a class="place" href="#add">Add</a>
+        <a class="place" href="#faces">Faces</a>
+        <a class="place" href="#dating">Date photos<span class="n" id="toDate"></span></a>
+        <a class="place" href="#review">To answer<span class="n" id="toAnswer"></span></a>
+        <a class="place" href="#drives">Drives</a>
+      </div>
+    </nav>
+    <div id="goto"></div>
+    <button id="me" class="quiet" title="Who is using KinFolio now"></button>
+  </div>
   <main id="detail" tabindex="-1">
-    <div class="pane" id="p-start">
-      <div class="head"><div class="t"><h1>Start</h1></div></div>
-      <section>
-        <h2>A clean start</h2>
-        <p>There is no archive here yet, and KinFolio can't import photos yet. What works now is the app itself: this window, Settings, Help and updates.</p>
-      </section>
-      <section>
-        <h2>What comes next</h2>
-        <ol class="hints">
-          <li><b>Add and browse:</b> photos, videos and documents, from the drive</li>
-          <li><b>People:</b> the family tree and faces</li>
-          <li><b>Dates, places and events:</b> tagging in groups, and combined filters</li>
-          <li><b>Documents:</b> searchable text and handwriting</li>
-          <li><b>Copy and check:</b> a second full drive</li>
-        </ol>
-        <p class="muted small">After that: merging drives. Each step arrives as an update.</p>
-      </section>
-    </div>
+    <div id="page"></div>
     <div class="pane hidden" id="p-settings">
       <div class="head"><div class="t"><h1>Settings</h1><p class="muted">Changes are saved as you make them.</p></div></div>
-      <section id="updatesBox"><h2>Updates</h2><div id="updates"></div></section>
+      <section id="youBox"><h2>You</h2><div id="you"></div></section>
+      <section id="toolsBox"><h2>AI tools on this drive</h2><div id="aiTools"></div></section>
+      <section id="recentBox"><h2>Last changes</h2><div id="recent"></div></section>
+      <section id="updatesBox"><h2>Updates</h2><div id="updates"></div><div id="parts"></div></section>
       <section id="looksBox"><h2>Appearance</h2><div id="looks"></div></section>
     </div>
   </main>
+  <div id="ruler" class="hidden" role="group" aria-label="The ruler of years"></div>
 </div>
+<div id="strip" class="hidden" role="status"></div>
+<div id="notice" class="hidden" role="status"></div>
 <div id="tour" class="hidden">
   <svg aria-hidden="true"><defs><mask id="tourMask"><rect width="100%" height="100%" fill="white"/><g id="tourHoles"></g></mask></defs><rect class="shade" width="100%" height="100%" mask="url(#tourMask)"/></svg>
   <div id="tourRings"></div>
@@ -57,7 +75,36 @@
   </div>
 </div>
 <script src="app.js"></script>
+<script src="parts.js"></script>
+<script src="who.js"></script>
+<script src="grid.js"></script>
+<script src="many.js"></script>
+<script src="keys.js"></script>
+<script src="map.js"></script>
+<script src="things.js"></script>
+<script src="ruler.js"></script>
+<script src="tree-layout.js"></script>
+<script src="page-home.js"></script>
+<script src="page-tree.js"></script>
+<script src="page-person.js"></script>
+<script src="page-item.js"></script>
+<script src="page-chronicle.js"></script>
+<script src="page-events.js"></script>
+<script src="page-dating.js"></script>
+<script src="page-show.js"></script>
+<script src="page-places.js"></script>
+<script src="page-albums.js"></script>
+<script src="page-faces.js"></script>
+<script src="page-find.js"></script>
+<script src="page-stories.js"></script>
+<script src="page-groups.js"></script>
+<script src="page-review.js"></script>
+<script src="page-add.js"></script>
+<script src="page-drives.js"></script>
+<script src="page-settings.js"></script>
 <script src="update.js"></script>
+<script src="parts-list.js"></script>
 <script src="tour.js"></script>
+<script src="begin.js"></script>
 </body>
 </html>

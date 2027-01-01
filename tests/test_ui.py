@@ -5,6 +5,8 @@ from pathlib import Path
 
 UI = Path(__file__).resolve().parents[1] / "app" / "ui"
 CSS, STYLE, THEME = ((UI / name).read_text("utf-8") for name in ("palettes.css", "style.css", "theme.js"))
+STYLE += "".join((UI / name).read_text("utf-8") for name in ("look.css", "pages.css", "home.css", "time.css", "find.css"))
+VIEWER = UI.parent / "viewer"
 
 
 def light(colour):
@@ -18,6 +20,7 @@ class Look(unittest.TestCase):
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}(?=[;\s,)])", STYLE), [])
         for used in set(re.findall(r"var\(--([a-z-]+)\)", STYLE)):
             self.assertRegex(STYLE + CSS, rf"--{used}\s*:", used)
+        self.assertEqual(re.findall(r"(?<!-)\b(?:color|background|fill|stroke|border-color): (?:white|black|red|green|blue|gr[ae]y)", STYLE), [])
 
     def test_four_text_sizes(self):
         body = "\n".join(line for line in STYLE.splitlines() if not line.startswith(".pv"))
@@ -40,10 +43,24 @@ class Look(unittest.TestCase):
                     a, b = sorted((light(colours[front]), light(colours[back])), reverse=True)
                     self.assertGreaterEqual((a + 0.05) / (b + 0.05), least, f"{mode} {name}: {front} on {back}")
 
+    def test_the_page_never_uses_style_in_its_text(self):
+        for file in [*UI.glob("*.js"), UI / "index.html"]:
+            self.assertNotRegex(file.read_text("utf-8"), r"[ {]style: ['\"`]|<[^>]* style=|innerHTML|setAttribute\('style'", f"{file.name}: the server's rules forbid it; use e.style.x and el()")
+
+    def test_start_here_has_the_same_colours_and_sizes_and_needs_nothing(self):
+        css, page, script = ((VIEWER / n).read_text("utf-8") for n in ("viewer.css", "start.html", "viewer.js"))
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}(?=[;\s,)])", css), [])
+        self.assertEqual(re.findall(r"font(?:-size)?: (?:\d+ )?[\d.]+px", css), [])
+        for used in set(re.findall(r"var\(--([a-z-]+)", css)):
+            self.assertRegex(css + CSS, rf"--{used}\s*:", used)
+        self.assertEqual(sorted(re.findall(r"--([a-z-]+): var\(--l-\1\)", css)), sorted(re.findall(r"--([a-z-]+): var\(--d-\1\)", css)))
+        self.assertNotRegex(page + script, r"innerHTML|https?://(?!www\.w3\.org/2000/svg)|fetch\(|XMLHttp")
+        self.assertIn("<noscript>", page)
+
     def test_every_id_exists_and_nothing_from_outside(self):
         page = (UI / "index.html").read_text("utf-8")
         scripts = "".join(file.read_text("utf-8") for file in UI.glob("*.js"))
-        made = set(re.findall(r'id="([A-Za-z-]+)"', page)) | set(re.findall(r"id: '([A-Za-z]+)'", scripts))
+        made = set(re.findall(r'id="([A-Za-z-]+)"', page)) | set(re.findall(r"id: '([A-Za-z-]+)'", scripts))
         self.assertEqual(set(re.findall(r"\$\('([A-Za-z-]+)'\)", scripts)) - made, set())
         self.assertNotRegex(page, r"(?:src|href)=\"(?:https?:)?//")
 

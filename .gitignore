@@ -15,7 +15,16 @@ __pycache__/
 /docs.before/
 *.part
 
-# Family data never belongs in this project
+# Parts from others, fetched by KinFolio itself (app/parts.json)
+/lib/
+/tools/
+
+# Family data never belongs in this project. The slashes matter: app/viewer and docs/tools are part of the program
 /archive/
+/cache/
+/viewer/
+/START HERE.html
+/IF FOUND, PLEASE RETURN TO.txt
+/TRIAL.txt
 *.ged
 registers/

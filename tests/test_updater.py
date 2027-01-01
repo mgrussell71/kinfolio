@@ -21,9 +21,9 @@ OLD, NEW = "a" * 40, "b" * 40
 
 
 def tracked():
-    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True,
-                            check=True).stdout.splitlines()
-    return [f for f in listed if (ROOT / f).is_file() and not f.startswith("old/")]
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True,
+                            check=True).stdout.decode("utf-8").split("\0")
+    return [f for f in listed if f and (ROOT / f).is_file()]
 
 
 FILES = {name: (ROOT / name).read_bytes() for name in tracked()}
@@ -174,7 +174,8 @@ class Updating(unittest.TestCase):
             self.assertTrue(ask("/api/update/check", {})["current"])
         finally:
             ask("/api/quit", {})
-        self.assertEqual({k: v for k, v in self.before.items() if k.startswith("archive/")}, self.everything("archive"))
+        now = self.everything("archive")        # KinFolio opens the archive and may add its own files, but what was there stays as it was
+        self.assertEqual({k: now.get(k) for k in self.before if k.startswith("archive/")}, {k: v for k, v in self.before.items() if k.startswith("archive/")})
         self.assertTrue((self.root / "docs/new.md").exists())
         self.assertFalse((self.root / "docs/before.md").exists(), "files a release dropped are gone")
         self.assertEqual([f.name for f in self.root.iterdir() if f.suffix in (".new", ".before", ".part")], [])

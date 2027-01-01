@@ -1,0 +1,74 @@
+// Adding a folder, and family trees. #add
+'use strict';
+(() => {
+  const TYPE = { photo: ['photo', 'photos'], video: ['video', 'videos'], document: ['paper', 'papers'], sound: ['sound recording', 'sound recordings'], tree: ['family tree file', 'family tree files'] };
+  const kinds = (t, trees) => ({ ...t, document: ((t || {}).document || 0) - (trees || 0), tree: trees });
+  const byType = (t) => Object.entries(t || {}).filter(([, n]) => n).map(([k, n]) => many(n, ...(TYPE[k] || [k, k]))).join(', ');
+  const bytes = (b) => (b >= 1e12 ? `${(b / 1e12).toFixed(1)} TB` : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round((b || 0) / 1e3))} KB`);
+  window.bytesText = bytes;
+  const problems = (those, title) => (those && those.length ? el('details', { open: those.length < 6 }, el('summary', {}, title), el('ul', { class: 'problems' }, those.slice(0, 200).map((p) => el('li', {}, el('b', {}, p.file || p.name || p.path || p.sha || ''), ` ${p.why || ''}`)))) : null);
+  window.problemList = problems;
+
+  // What a family tree file changed, with its undo, and people who are now there twice
+  function treeReport(r) {
+    const box = el('div', { class: 'note ok' }, pill('ok', '\u2713', r.newer ? 'The newer family tree is in' : 'The family tree is in'), el('p', {}, [many(r.people, 'person', 'people'), many(r.families, 'family', 'families'), r.new ? `${r.new.toLocaleString()} new` : '', r.changed ? `${r.changed.toLocaleString()} changed` : ''].filter(Boolean).join(', '), '. Your tags and stories stayed as they were.'),
+      r.no_longer && r.no_longer.length ? el('p', { class: 'muted' }, `${many(r.no_longer.length, 'person', 'people')} not in the newer file any more; they stay in your tree.`) : null,
+      (r.same_name || []).map((s) => { const line = el('div', { class: 'row' }, el('span', {}, el('b', {}, s.name), ' is there twice: once made by hand, once from the file.'), button('The same person: join them', async () => { const done = await ask('person/join', { extra: s.extra, keep: s.keep }); line.replaceChildren(pill('ok', '\u2713', `${s.name} is one person now`)); undoNotice(`${s.name} is one person now`, done.batch); live.look(); }, 'change small'), button('Two people', () => line.remove(), 'small')); return line; }),
+      el('div', { class: 'row' }, link('See the tree', 'tree', [], null, 'go'), r.batch ? button('Take it out again', async () => { await undoBatch(r.batch); box.replaceChildren('The family tree was taken out again.'); live.look(); }, 'undo') : null));
+    return box;
+  }
+
+  page('add', {
+    title: 'Add',
+    async draw(host, mine) {
+      await live.ready();
+      const path = text('Folder', '', { placeholder: 'E:\\Photos', class: 'grow' }), seen = el('div', { role: 'status' }), running = jobRows('bigJob', 'You can go on using KinFolio meanwhile. After a stop, what was added stays.'), unfinished = el('div', {}), report = el('div', {}), nextUp = el('div', {}), brought = el('div', { 'aria-live': 'polite' }), trees = el('div', {}), before = el('div', {});
+      const look = async () => {
+        const f = await ask('import/look', { folder: path.value.trim() }); if (mine.gone) return;
+        path.value = f.folder; const name = text('Name of this import', f.name), some = Object.values(f.by_type).reduce((s, n) => s + n, 0) + f.trees;
+        seen.replaceChildren(f.kinfolio ? el('div', { class: 'note warn' }, pill('warn', '!', 'This is another KinFolio'), ' To bring two drives together, use Merge: then names and stories come along too. ', link('Drives', 'drives')) : '',
+          some ? el('div', { class: 'found' }, el('p', { class: 'lead' }, el('b', {}, `${f.more ? 'More than ' : ''}${byType({ ...f.by_type, tree: f.trees })}`), `, ${bytes(f.bytes)}`), f.other ? el('p', { class: 'muted' }, `${many(f.other, 'other file')} will be left out.`) : null, field('Name', name, 'So you can find these again. The folder names are kept too.'), el('div', { class: 'row' }, button('Import', () => start(f.folder, name.value.trim()), 'change big'), el('span', { class: 'hint' }, 'Copies are made. Nothing in that folder is changed. What is already here is skipped.')))
+            : el('p', { class: 'empty' }, 'There are no photos, videos or papers in this folder.'));
+      };
+      const start = async (folder, name) => { await ask('import/start', { folder, name }); seen.replaceChildren(); path.value = ''; await live.look(); };
+      path.addEventListener('keydown', (e) => { if (e.key === 'Enter') act(look)(e); });
+      host.append(head('Add', 'Photos, videos, papers and family trees. The files are copied; what you have stays as it is.'),
+        el('section', { id: 'addBox' }, el('h2', {}, 'What do you want to add?'), el('div', { class: 'row' }, path, button('Choose a folder', async () => { const got = await folderDialog('Which folder?', { start: path.value.trim() }); if (got) { path.value = got; await look(); } }, 'strong'), button('What is in it?', look)), seen, running.node, unfinished), report, nextUp, brought, trees, before);
+
+      let state = '', stopped = '';
+      function follows(s) {
+        const jobs = (s.jobs || []).filter((j) => j.kind === 'import'), now = jobs.find((j) => ['waiting', 'running', 'stopping'].includes(j.state)), left = s.unfinished;
+        running.set(now ? [now] : []);
+        const is = JSON.stringify(now ? null : left);
+        if (is !== stopped) {
+          stopped = is;
+          unfinished.replaceChildren(!now && left ? el('div', { class: 'note warn' }, pill('warn', '!', 'Not finished'), ` Adding ${left.name || left.folder} was stopped${left.there === false ? `. The folder ${left.folder} isn\u2019t there now: connect its drive to go on` : ''}.`, el('div', { class: 'row' }, left.there === false ? null : button('Go on', () => start(left.folder, left.name), 'change'), button('Leave it at this', async () => { await ask('import/forget'); await live.look(); }))) : '');
+        }
+        const last = jobs.filter((j) => j.state === 'done' && j.result).at(-1), mark2 = last ? last.id : '';
+        if (last && last.result && report.dataset.of !== mark2) {
+          const r = last.result; report.dataset.of = mark2;
+          report.replaceChildren(el('section', {}, el('h2', {}, r.name ? `\u201C${r.name}\u201D is in` : 'The folder is in'), el('p', { class: 'lead' }, pill('ok', '\u2713', many(r.added, 'new item')), r.by_type && r.added ? `: ${byType(kinds(r.by_type, r.trees_added || 0))}` : ''), r.known ? el('p', {}, `${many(r.known, 'file')} ${r.known === 1 ? 'was' : 'were'} already here, and skipped.`) : null, r.left ? el('p', { class: 'muted' }, `${many(r.left, 'other file')} left out: no photo, video or paper.`) : null, problems(r.problems, `What was left out or can\u2019t be shown, and why: ${many((r.problems || []).length, 'file')}`), el('div', { class: 'row' }, link('Look at them', 'find', [], { f: JSON.stringify({ import: r.import, pairs: false }) }, 'go'), button('Close', async () => { await ask('jobs/forget', { id: last.id }); report.replaceChildren(); }, 'quiet'))));
+        }
+        const working2 = JSON.stringify((s.jobs || []).map((j) => [j.id, j.state]));
+        if (working2 !== state) { state = working2; more().catch((e) => { if (!mine.gone) banner(e.message); }); }
+      }
+      async function more() {
+        const [faces, files, old] = await Promise.all([ask('faces/state'), ask('tree/files'), ask('import/list')]); if (mine.gone) return;
+        const c = live.now.counts || {}, card = (n, words, name, parts, go2) => (n ? el('a', { class: 'nextCard', href: address(name, parts) }, el('b', {}, n.toLocaleString()), el('span', {}, words), el('span', { class: 'go2' }, go2)) : null), offered = el('span', { class: 'hidden' });
+        const cards = [card(faces.groups, faces.groups === 1 ? 'person to name' : 'people to name', 'faces', [], 'Who is this?'), card(faces.suggested, faces.suggested === 1 ? 'face to check' : 'faces to check', 'faces', ['check'], 'Is this them? Also the nearly sure ones'), card(c.review, 'guesses to answer', 'review', [], 'To answer'), offered].filter(Boolean);
+        nextUp.replaceChildren(...(c.items ? [el('h2', { class: 'part' }, 'What you could do now'), el('div', { class: 'nextCards' }, cards)] : []));
+        if (c.items) ask('groups/offers', { limit: 20 }).then((g) => { const it = card(g.groups.length, g.groups.length === 1 ? 'group to tag at once' : 'groups to tag at once', 'groups', [], 'Same day, place or folder'); if (it) offered.replaceWith(it); }).catch(() => {});
+        const open = files.trees, tree = (t) => {
+          const line = el('div', { class: 'item' }, el('div', { class: 'what' }, el('b', {}, t.name), el('p', { class: 'muted small' }, t.problem || [t.people ? many(t.people, 'person', 'people') : '', t.families ? many(t.families, 'family', 'families') : '', t.brought ? `in your tree since ${day(t.brought)}` : 'not in your tree yet'].filter(Boolean).join(', '))),
+            t.problem ? pill('bad', '\u2715', 'can\u2019t be read') : button(t.brought ? 'Bring it in again' : 'Bring it in', async () => { if (t.brought && !(await sure('Bring it in again?', 'What the file says is read again. Your own corrections, tags and stories stay.', 'Bring it in'))) return; const j = await follow(await ask('tree/bring', { sha: t.sha })); if (j && j.result) { brought.replaceChildren(treeReport(j.result)); live.look(); } }, t.brought ? '' : 'change'));
+          return line;
+        };
+        if (open.some((t) => !t.brought && !t.problem)) nextUp.before(brought, trees);      // naming faces goes better with a tree: that comes first
+        trees.replaceChildren(...(open.length ? [el('section', {}, el('h2', {}, 'Family trees'), el('p', { class: 'muted' }, 'A newer file from the same program brings the tree up to date: people get new facts, and keep their tags.'), open.map(tree))] : [el('section', {}, el('h2', {}, 'Family trees'), el('p', {}, 'Have a tree in another program or on a website? Save it there as a GEDCOM file (.ged), and import the folder it is in. Then it shows here, with a button to bring it in.'))]));
+        before.replaceChildren(...(old.imports.length ? [el('section', {}, el('h2', {}, 'Added earlier'), old.imports.map((i) => el('div', { class: 'item' }, el('div', { class: 'what' }, link(i.name || 'A folder', 'find', [], { f: JSON.stringify({ import: i.id, pairs: false }) }), el('p', { class: 'muted small' }, [byType(i.by_type) || 'nothing new', day(i.at), i.by].filter(Boolean).join(', ')))))) ] : []));
+      }
+      const off = live.on(follows); follows(live.now); await live.look();
+      return off;
+    },
+  });
+})();

@@ -1,0 +1,52 @@
+// Settings, Updates: the parts of KinFolio that come from others (in #parts). After update.js.
+// It must also draw when the archive can't be opened: a part that isn't here may be why. So it asks only parts/..., never what needs the archive.
+'use strict';
+const partsList = (() => {
+  const SAYS = { here: ['ok', '\u2713', 'here'], older: ['warn', '!', 'an older version is here'], newer: ['', '+', 'newer than KinFolio was tested with'], missing: ['bad', '\u2715', 'not on this drive'], 'after a restart': ['warn', '\u21BB', 'ready, after a restart'],
+    'not checked': ['', '\u2013', 'not on this drive'], failed: ['bad', '\u2715', "the new version didn't work"], 'not known': ['warn', '?', 'which version is here isn\u2019t known'] };
+  const size = (b) => window.bytesText(b), wants = (p) => p.checked && ['older', 'missing', 'not known', 'failed'].includes(p.state);
+  let timer = 0, turn = 0, was = false, bar = null;
+
+  // First what would be fetched, how large it is and from where. Only then a yes.
+  async function get(those) {
+    const total = those.reduce((n, p) => n + p.bytes, 0);
+    const yes = await dialog(those.length === 1 ? `Get ${those[0].title}` : 'Get these parts', (close) => [el('p', {}, 'KinFolio fetches exactly these files. Nothing about you, this PC or the family is sent. Each file is checked before it is used, and the version you have now is kept.'),
+      el('table', { class: 'w-list' }, el('tr', {}, el('th', {}, 'Part'), el('th', {}, 'Size'), el('th', {}, 'From')), those.map((p) => el('tr', {}, el('td', {}, `${p.title} ${p.tested}`), el('td', {}, size(p.bytes)), el('td', {}, p.from.join(', '))))),
+      el('div', { class: 'row' }, button(`Fetch ${size(total)}`, () => close(true), 'change'), button('Cancel', () => close(false)))], 'wideBox');
+    if (yes) { await ask('parts/get', { names: those.map((p) => p.name) }); await draw(); }
+  }
+
+  function row(p, busy) {
+    const versions = [p.here ? `Version ${p.here}` : null, p.tested && p.tested !== p.here ? `KinFolio was tested with ${p.tested}` : null, p.next ? `${p.next} is ready` : null].filter(Boolean).join('. ');
+    return el('div', { class: 'item', 'data-part': p.name }, el('div', { class: 'what' }, el('span', { class: 'h' }, p.title), el('p', {}, p.for), el('p', { class: 'muted small' }, [versions, p.licence, p.source && p.source.replace(/^https:\/\/|\/$/g, '')].filter(Boolean).join('. ')),
+      p.problem ? el('p', { class: 'error small' }, p.problem) : null, !p.checked && p.state !== 'here' ? el('p', { class: 'muted small' }, p.why_not) : null), pill(...(SAYS[p.state] || SAYS['not known'])),
+    wants(p) ? button(p.state === 'missing' ? 'Get it' : p.state === 'failed' ? 'Try again' : 'Update', () => get([p]), '', { disabled: busy, 'aria-label': `${p.state === 'missing' ? 'Get' : 'Update'} ${p.title}` }) : null,
+    p.next ? button('Don\u2019t use it', async () => { await ask('parts/back', { name: p.name }); await draw(); }, 'quiet', { disabled: busy, 'aria-label': `Don\u2019t use the new ${p.title}` })
+      : p.before ? button(`Back to ${p.before}`, async () => { await ask('parts/back', { name: p.name }); await draw(); }, 'quiet', { disabled: busy, 'aria-label': `${p.title}: back to ${p.before}` }) : null);
+  }
+
+  async function draw() {
+    const mine = ++turn; clearTimeout(timer);
+    let now; try { now = await ask('parts/list'); } catch (e) { if (mine === turn) $('parts').replaceChildren(el('h3', {}, 'Parts from others'), el('p', { class: 'error' }, e.message)); return; }
+    if (mine !== turn) return;
+    const { work, parts } = now, them = parts.filter(wants), needed = them.filter((p) => p.needed && p.state === 'missing');
+    if (work && bar && bar.node.isConnected) bar.set(work);         // the same nodes stay, so that a press on Stop is never lost
+    else {
+      bar = work ? working(work) : null;
+      $('parts').replaceChildren(el('h3', {}, 'Parts from others'), el('p', { class: 'muted' }, 'KinFolio uses programs and data that others made and share freely. They are on the drive, so it works without the internet. Only versions that KinFolio was tested with are offered, and nothing is fetched until you say so.'),
+        ...[bar && bar.node, now.restart && !work ? el('div', { class: 'w-work row' }, pill('warn', '\u21BB', 'Ready'), el('span', { class: 'grow' }, 'New parts are put in their place when KinFolio starts again.'), button('Restart now', () => restartServer(), 'strong')) : null,
+          them.length > 1 && !work ? el('div', { class: 'row' }, button(needed.length === them.length ? `Get the ${many(them.length, 'missing part')}` : `Update all ${them.length}`, () => get(them), 'strong')) : null].filter(Boolean),
+        ...parts.map((p) => row(p, !!work)));
+    }
+    if (was && !work) live.look();      // the strip may have nothing more to say
+    was = !!work;
+    if (work) timer = setTimeout(() => { if (route.name === 'settings') draw(); }, 500);        // Settings draws again when somebody comes back
+  }
+  function working(first) {
+    const line = el('span', { role: 'status' }), p = el('progress', { 'aria-label': 'Getting parts' }), far = el('span', { class: 'muted' });
+    const it = { node: el('div', { class: 'w-work' }, el('p', {}, line, ' ', far), p, el('div', { class: 'row' }, button('Stop', async () => { await ask('parts/stop'); await draw(); }), el('span', { class: 'hint' }, 'What was fetched is kept. You can use KinFolio meanwhile.'))),
+      set(w) { if (line.textContent !== w.text) line.textContent = w.text; far.textContent = w.total ? `${size(w.done)} of ${size(w.total)}` : ''; if (w.total) { p.max = w.total; p.value = Math.min(w.done, w.total); } else p.removeAttribute('value'); } };
+    it.set(first); return it;
+  }
+  return { draw };
+})();

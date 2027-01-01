@@ -31,4 +31,7 @@ without any family details.
 - A git checkout is never updated by the app.
 
 ## Tests
-`runtime\python-3.13.17\python.exe -B -m unittest discover -s tests`
+- The app: `runtime\python-3.13.17\python.exe -B -m unittest discover -s tests`
+- The core: `runtime\python-3.13.17\python.exe -B tests\core\run.py`
+
+Both need `lib/` and `tools/` (Settings, parts from others), which are not in Git.

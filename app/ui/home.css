@@ -1,0 +1,15 @@
+/* The welcome page, who are you, and the parts in Settings. Every rule begins with .p-home, #parts, or a class that begins with w-.
+   (.welcome is the empty family tree, in pages.css.) The rules of look.css hold: colours from palettes.css, the four sizes. */
+.w-home { max-width: 860px; margin: 2vh auto 0; } .w-home > h1, .w-home > .lead { text-align: center; } .w-home > .lead { margin: 6px 0 18px; } .w-home > .row { margin-top: 20px; }
+.w-start > h2 { text-align: center; margin-top: 10px !important; } .p-home a.way { color: var(--text); text-decoration: none; text-align: center; } .p-home a.way h3 { font: 700 var(--title)/1.2 var(--book); } .p-home a.way:hover { border-color: var(--change); background: var(--hover); }
+.w-words { font-family: var(--book); font-size: var(--box); line-height: 1.6; display: grid; gap: 12px; max-width: 68ch; margin: 8px 0; overflow-wrap: anywhere; }
+.w-both { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; margin-top: 10px; } .w-both > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; display: flex; flex-direction: column; } .w-both .w-words { flex: 1; align-content: start; }
+.w-loose { text-align: center; margin-bottom: 8px; } .w-same .item { flex-wrap: wrap; } .w-same .item .what { min-width: 150px; }
+.w-who .picker { max-width: 420px; } .w-name { font-family: var(--book); font-weight: 700; line-height: 1.2; }
+.w-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 10px 0; } .w-face { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; white-space: normal; border-radius: 12px; border-color: var(--line); min-width: 0; overflow-wrap: anywhere; }
+.w-chosen:not(:empty) { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; border: 2px solid var(--change); border-radius: 12px; padding: 10px 16px; margin: 10px 0; } .w-chosen > .grow { flex: 1 1 220px; min-width: 0; }
+.w-not { margin: 12px 0; } .w-not > summary { cursor: pointer; font-weight: 600; } .w-new { max-width: 520px; } .w-related { display: grid; gap: 6px; justify-items: start; } .w-related > div { width: 100%; }
+#parts h3 { margin-top: 18px; } #parts .item { flex-wrap: wrap; } #parts .item .what { min-width: min(240px, 100%); } #parts progress { width: 100%; } #parts .w-work { border: 1px solid var(--change); border-radius: 10px; padding: 8px 14px; margin: 10px 0; }
+.w-list td, .w-list th { text-align: left; padding: 3px 14px 3px 0; vertical-align: top; } .w-list td:nth-child(2) { white-space: nowrap; }
+.w-new .two > .field { align-content: start; } .w-new .two { grid-template-columns: 130px minmax(0, 1fr); }
+@media (max-width: 520px) { .w-new .two { grid-template-columns: 1fr; } }

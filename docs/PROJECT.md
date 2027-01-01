@@ -24,6 +24,9 @@ browsed, added to, copied and merged without the internet, for generations.
   without asking.
 - **Browse:** choose a person in the family tree and see everything connected to them. Narrow by year, place, event, type
   or words in documents, in any combination.
+- **Begin:** a welcome page says, in the author's words, why this exists. A relative chooses who they are, or adds themselves to the
+  tree, or just looks, and goes on to the family tree, the chronicle, or adding something. The words belong to the archive.
+- **See places on a map** that works without the internet: dots, with the outlines of coasts, countries and states behind them. No streets.
 - **Copy:** make another full drive, and record who has it and where.
 - **Merge:** connect two drives to one PC, and both end up the same. Disagreements are kept, marked "to be settled".
 - **Check:** test a drive's health, and repair it from another copy.
@@ -55,6 +58,9 @@ browsed, added to, copied and merged without the internet, for generations.
 - It looks and works like the curator's other apps: the same top bar, colours, Settings and guided tour.
 - Updates come from the app: it shows what is new and installs it when told to. An update never touches the archive, and the
   version before it is kept.
+- Code from others (picture and video tools, face models, map outlines) is listed with its version, licence and source. Settings shows
+  what is here and what is newer, and fetches a part only when told to and only when its checksum fits. The version before is kept.
+  KinFolio starts without them and says what is missing.
 - Originals are kept as they are. A lossless TIFF is added only for formats that may become hard to open, such as HEIC.
 
 ## Build order

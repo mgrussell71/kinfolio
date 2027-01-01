@@ -1,0 +1,91 @@
+{
+  "about": "What KinFolio uses from others. Only what is listed here is ever fetched, and only when its size and checksum fit. docs/PARTS.md says how to change this list.",
+  "parts": [
+    {
+      "name": "numpy", "title": "NumPy", "for": "Arithmetic for pictures and faces", "version": "2.5.5", "needed": true, "checked": true,
+      "checked_by": "2026-11-25: fetched from this address, and equal to the checksum PyPI gives. 2026-12-31: that file was compared with lib/ again",
+      "licence": "BSD-3-Clause, with others in its folder", "source": "https://github.com/numpy/numpy", "folder": "lib", "make": null, "unpacked": 41953406,
+      "files": [{"address": "https://files.pythonhosted.org/packages/45/74/bb9161943fb65caf24e4bb04c788f5c7815e6cb78ac595e7f46781033c82/numpy-2.5.5-cp313-cp313-win_amd64.whl", "bytes": 12573354, "sha256": "e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68", "unpack": true}],
+      "owns": ["lib/numpy", "lib/numpy.libs", "lib/numpy-*.dist-info"], "must": ["lib/numpy/__init__.py", "lib/numpy.libs"], "version_in": ["lib/numpy-{version}.dist-info"],
+      "try": {"modules": ["numpy", "numpy.linalg"]}
+    },
+    {
+      "name": "opencv", "title": "OpenCV", "for": "Finding faces, look-alikes, and enhancing pictures", "version": "5.1.0.95", "needed": true, "checked": true,
+      "checked_by": "2026-12-05: fetched from this address, and equal to the checksum PyPI gives. 2026-12-31: that file was compared with lib/ again",
+      "licence": "Apache-2.0, with others in its folder", "source": "https://github.com/opencv/opencv-python", "folder": "lib", "make": null, "unpacked": 132115731,
+      "files": [{"address": "https://files.pythonhosted.org/packages/26/d1/a52c8d8e1cecf86725930170dfba1c7c1f59674ac8f131e96583aa41433d/opencv_python_headless-5.1.0.95-cp37-abi3-win_amd64.whl", "bytes": 47789463, "sha256": "2fd11ce2e88feb28869ad5762a31546ce0062e7c55c130c425ccd3918a19e4fa", "unpack": true}],
+      "owns": ["lib/cv2", "lib/opencv_python_headless-*.dist-info"], "must": ["lib/cv2/__init__.py"], "version_in": ["lib/opencv_python_headless-{version}.dist-info"],
+      "try": {"modules": ["cv2"]}
+    },
+    {
+      "name": "pillow", "title": "Pillow", "for": "Opening and turning pictures", "version": "13.0.0", "needed": true, "checked": true,
+      "checked_by": "2026-11-25: fetched from this address, and equal to the checksum PyPI gives. 2026-12-31: that file was compared with lib/ again",
+      "licence": "MIT-CMU", "source": "https://github.com/python-pillow/Pillow", "folder": "lib", "make": null, "unpacked": 14882217,
+      "files": [{"address": "https://files.pythonhosted.org/packages/d7/ed/1b16fb66a37e1b9e41370b93b2c614c7da761a5b2a41dc333f7af4639962/pillow-13.0.0-cp313-cp313-win_amd64.whl", "bytes": 7284777, "sha256": "9dda0788a9932776a75d8bcc020076edc308ce2508b51f6739a45e3158b3fc42", "unpack": true}],
+      "owns": ["lib/PIL", "lib/pillow-*.dist-info"], "must": ["lib/PIL/__init__.py"], "version_in": ["lib/pillow-{version}.dist-info"],
+      "try": {"modules": ["PIL.Image", "PIL.ImageOps", "PIL.ImageDraw", "PIL.ImageFont"]}
+    },
+    {
+      "name": "pillow-heif", "title": "HEIC pictures", "for": "Opening the photos of iPhones (pillow-heif)", "version": "1.9.0", "needed": true, "checked": true,
+      "checked_by": "2026-11-25: fetched from this address, and equal to the checksum PyPI gives. 2026-12-31: that file was compared with lib/ again",
+      "licence": "GPL-2.0 for this ready-made file, because of x265 in it; the code itself is BSD-3-Clause", "source": "https://github.com/bigcat88/pillow_heif", "folder": "lib", "make": null, "unpacked": 28880755,
+      "files": [{"address": "https://files.pythonhosted.org/packages/ac/3b/617a2479e8d0b834efebefb63f153b144c9d44424c78e99642522f9ef28f/pillow_heif-1.9.0-cp313-cp313-win_amd64.whl", "bytes": 6633917, "sha256": "82ac7e36788841a933b63ce5621d6cb20631b3e6d82df8a7f934f5271f3a1610", "unpack": true}],
+      "owns": ["lib/pillow_heif", "lib/_pillow_heif*.pyd", "lib/pillow_heif-*"], "must": ["lib/pillow_heif/__init__.py"], "version_in": ["lib/pillow_heif-{version}.dist-info"],
+      "try": {"modules": ["pillow_heif"]}
+    },
+    {
+      "name": "exiftool", "title": "ExifTool", "for": "Reading dates, places and cameras from files", "version": "13.64", "needed": true, "checked": true,
+      "checked_by": "2026-11-25: fetched from this address, and equal to the checksum on exiftool.org. 2026-12-31: that file was compared with tools/ again",
+      "licence": "Artistic-1.0-Perl or GPL-1.0-or-later", "source": "https://exiftool.org/", "folder": "tools/exiftool", "make": null, "unpacked": 34681159,
+      "files": [{"address": "https://downloads.sourceforge.net/project/exiftool/exiftool-13.64_64.zip", "bytes": 11217963, "sha256": "72c29c44d1e860eebcaefa71692d979af9858fe9a6d7d791a5e7f1dac77804af", "unpack": true,
+        "rename": {"exiftool-13.64_64/exiftool(-k).exe": "exiftool-13.64_64/exiftool.exe"}}],
+      "owns": ["tools/exiftool"], "must": ["tools/exiftool/*/exiftool.exe"], "version_in": ["tools/exiftool/exiftool-{version}_64"],
+      "try": {"run": [["*/exiftool.exe", "-ver"]], "says": "13.64"}
+    },
+    {
+      "name": "ffmpeg", "title": "FFmpeg", "for": "Playing and copying videos and sound", "version": "9.1", "needed": true, "checked": true,
+      "checked_by": "2026-11-25: fetched from this address, and equal to the checksum GitHub gives for this release. 2026-12-31: that file was compared with tools/ again",
+      "licence": "GPL-3.0-or-later", "source": "https://www.gyan.dev/ffmpeg/builds/", "folder": "tools/ffmpeg", "make": null, "unpacked": 461976395,
+      "files": [{"address": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build.zip", "bytes": 264268459, "sha256": "f9a83be8f97b8989a223a15e4af234accd0842bacf7c126af5a3aae759785e48", "unpack": true,
+        "take": {"ffmpeg-9.1-full_build/bin/ffmpeg.exe": "ffmpeg.exe", "ffmpeg-9.1-full_build/bin/ffprobe.exe": "ffprobe.exe", "ffmpeg-9.1-full_build/LICENSE": "LICENSE"}}],
+      "owns": ["tools/ffmpeg"], "must": ["tools/ffmpeg/ffmpeg.exe", "tools/ffmpeg/ffprobe.exe"], "sizes": {"tools/ffmpeg/ffmpeg.exe": 231078400, "tools/ffmpeg/ffprobe.exe": 230862848},
+      "try": {"run": [["ffmpeg.exe", "-version"], ["ffprobe.exe", "-version"]], "says": "version 9.1"}
+    },
+    {
+      "name": "face-models", "title": "Face models", "for": "Finding faces, and comparing them (YuNet and SFace)", "version": "2023mar, 2021dec", "needed": true, "checked": true,
+      "checked_by": "2026-12-05: fetched from these addresses, and equal to the checksums in the OpenCV model collection. 2026-12-31: compared with tools/ again",
+      "licence": "MIT (YuNet) and Apache-2.0 (SFace)", "source": "https://github.com/opencv/opencv_zoo", "folder": "tools/models", "make": null, "unpacked": 38928942,
+      "files": [
+        {"address": "https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/face_detection_yunet_2023mar.onnx", "bytes": 232589, "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4", "as": "face_detection_yunet_2023mar.onnx"},
+        {"address": "https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface/face_recognition_sface_2021dec.onnx", "bytes": 38696353, "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79", "as": "face_recognition_sface_2021dec.onnx"}],
+      "owns": ["tools/models/face_detection_yunet_*.onnx", "tools/models/face_recognition_sface_*.onnx"], "must": ["tools/models/face_detection_yunet_2023mar.onnx", "tools/models/face_recognition_sface_2021dec.onnx"],
+      "version_in": ["tools/models/face_detection_yunet_{version}.onnx", "tools/models/face_recognition_sface_{version}.onnx"],
+      "try": {"models": ["*.onnx"]}
+    },
+    {
+      "name": "outlines", "title": "Map outlines", "for": "Coasts, countries and states behind the dots in Places", "version": "5.1.2", "needed": false, "checked": true,
+      "checked_by": "2026-12-31: fetched from these addresses, release 5.1.2. Natural Earth shows no checksums, so these are of the files that arrived; the land file also equals GitHub's own fingerprint",
+      "licence": "Public domain", "source": "https://www.naturalearthdata.com/", "folder": "tools/outlines", "make": "outlines", "unpacked": 6000000,
+      "files": [
+        {"address": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/50m_physical/ne_50m_land.shp", "bytes": 1050332, "sha256": "140d1419f7ace66bf0ea8ceb068cab544d413170f4e8c48e0a11bde6c978b319", "as": "ne_50m_land.shp"},
+        {"address": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/50m_cultural/ne_50m_admin_0_boundary_lines_land.shp", "bytes": 339696, "sha256": "16950c1695e39b2721f0c19ecd3b4be6a13565c6c8cbe61b2b834694984a9c40", "as": "ne_50m_admin_0_boundary_lines_land.shp"},
+        {"address": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/50m_cultural/ne_50m_admin_1_states_provinces_lines.shp", "bytes": 298680, "sha256": "c117e2f2d2776e2d0504f32be833bbbd9fb7b4683cf70e2298b5cc385a25b883", "as": "ne_50m_admin_1_states_provinces_lines.shp"}],
+      "owns": ["tools/outlines"], "must": ["tools/outlines/land.json"],
+      "try": {"json": ["*.json"]}
+    },
+    {
+      "name": "printed-text", "title": "Printed text", "for": "Reading printed letters and papers, in English (Tesseract)", "version": "5.5.6", "needed": false, "checked": true,
+      "checked_by": "2026-12-31: fetched from these addresses. The program equals the checksum GitHub gives for this release, the English data GitHub's fingerprint of that file",
+      "licence": "Apache-2.0; the libraries beside it have their own, see doc/sbom.spdx.json", "source": "https://github.com/tesseract-ocr/tesseract", "folder": "tools/tesseract", "make": "tesseract", "unpacked": 120000000,
+      "files": [
+        {"address": "https://github.com/tesseract-ocr/tesseract/releases/download/5.5.6/tesseract-ocr-w64-setup-5.5.6.20261219.exe", "bytes": 20531742, "sha256": "094084a2c183be3b2d834ae5e15a942ebb85695ea164b1364e50d650c931d7e8", "as": "setup.exe"},
+        {"address": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/9ddc24e750eec0994223a9edc3fcb434a2244f3b/eng.traineddata", "bytes": 15400601, "sha256": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba", "as": "eng.traineddata"}],
+      "owns": ["tools/tesseract"], "must": ["tools/tesseract/tesseract.exe", "tools/tesseract/tessdata/eng.traineddata"], "sizes": {"tools/tesseract/tesseract.exe": 625152},
+      "try": {"run": [["tesseract.exe", "--version"]], "says": "5.5.6"}
+    },
+    {
+      "name": "handwriting", "title": "Handwriting", "for": "Drafts of what handwritten letters say", "version": null, "needed": false, "checked": false, "checked_by": "Nothing was chosen yet. docs/tools/handwriting.md says what to look for",
+      "licence": null, "source": null, "folder": "tools/addons/handwriting", "make": null, "files": [], "owns": ["tools/addons/handwriting"], "must": ["tools/addons/handwriting/addon.json"], "try": {}
+    }
+  ]
+}

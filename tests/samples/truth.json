@@ -1,0 +1,1755 @@
+{
+ "note": "What is true about every made-up file. relations: to the first, the second is ...",
+ "places": {
+  "Lake house": [
+   54.5021,
+   -3.1504
+  ],
+  "Port Merrin": [
+   50.0312,
+   -5.6187
+  ],
+  "Marsh flat": [
+   51.9001,
+   4.4903
+  ]
+ },
+ "people": {
+  "Ambrose Vale": {
+   "sex": "M",
+   "born": "3 MAR 1911",
+   "died": "12 NOV 1979",
+   "family": null,
+   "has_face": true
+  },
+  "Clementine Quill": {
+   "sex": "F",
+   "born": "ABT 1914",
+   "died": "1996",
+   "family": null,
+   "has_face": true
+  },
+  "Hugo Marsh": {
+   "sex": "M",
+   "born": "1908",
+   "died": "BEF 1971",
+   "family": null,
+   "has_face": false
+  },
+  "Odette Finch": {
+   "sex": "F",
+   "born": "BET 1911 AND 1913",
+   "died": "1990",
+   "family": null,
+   "has_face": false
+  },
+  "Ida Vale": {
+   "sex": "F",
+   "born": "14 JUN 1936",
+   "died": null,
+   "family": "F1",
+   "has_face": true
+  },
+  "Walter Vale": {
+   "sex": "M",
+   "born": "2 FEB 1939",
+   "died": null,
+   "family": "F1",
+   "has_face": false
+  },
+  "Rosalind Vale": {
+   "sex": "F",
+   "born": "SEP 1943",
+   "died": "2001",
+   "family": "F1",
+   "has_face": false
+  },
+  "Marcus Marsh": {
+   "sex": "M",
+   "born": "1934",
+   "died": "5 MAY 2010",
+   "family": "F2",
+   "has_face": true
+  },
+  "Theo Marsh": {
+   "sex": "M",
+   "born": "1938",
+   "died": null,
+   "family": "F2",
+   "has_face": false
+  },
+  "Nadia Okoye": {
+   "sex": "F",
+   "born": "1941",
+   "died": null,
+   "family": null,
+   "has_face": true
+  },
+  "Felix Brandt": {
+   "sex": "M",
+   "born": "1940",
+   "died": null,
+   "family": null,
+   "has_face": false
+  },
+  "Elena Marsh": {
+   "sex": "F",
+   "born": "20 APR 1960",
+   "died": null,
+   "family": "F3",
+   "has_face": true
+  },
+  "Jonas Marsh": {
+   "sex": "M",
+   "born": "1963",
+   "died": null,
+   "family": "F3",
+   "has_face": true
+  },
+  "Petra Marsh": {
+   "sex": "F",
+   "born": "1967",
+   "died": null,
+   "family": "F3",
+   "has_face": false
+  },
+  "Samuel Vale": {
+   "sex": "M",
+   "born": "1968",
+   "died": null,
+   "family": "F4",
+   "has_face": true
+  },
+  "Lydia Vale": {
+   "sex": "F",
+   "born": "1971",
+   "died": null,
+   "family": "F4",
+   "has_face": false
+  },
+  "Nina Brandt": {
+   "sex": "F",
+   "born": "1970",
+   "died": null,
+   "family": "F5",
+   "has_face": false
+  },
+  "Tomas Lindqvist": {
+   "sex": "M",
+   "born": "1958",
+   "died": null,
+   "family": null,
+   "has_face": false
+  },
+  "Mei Tan": {
+   "sex": "F",
+   "born": "1965",
+   "died": null,
+   "family": null,
+   "has_face": false
+  },
+  "Grace Adeyemi": {
+   "sex": "F",
+   "born": "1970",
+   "died": null,
+   "family": null,
+   "has_face": false
+  },
+  "Oscar Lindqvist": {
+   "sex": "M",
+   "born": "1986",
+   "died": null,
+   "family": "F6",
+   "has_face": false
+  },
+  "Freya Lindqvist": {
+   "sex": "F",
+   "born": "1989",
+   "died": null,
+   "family": "F6",
+   "has_face": false
+  },
+  "Iris Marsh": {
+   "sex": "F",
+   "born": "8 AUG 1993",
+   "died": null,
+   "family": "F7",
+   "has_face": false
+  },
+  "Leo Marsh": {
+   "sex": "M",
+   "born": "1996",
+   "died": null,
+   "family": "F7",
+   "has_face": false
+  },
+  "Ruby Vale": {
+   "sex": "F",
+   "born": "1999",
+   "died": null,
+   "family": "F8",
+   "has_face": false
+  }
+ },
+ "relations": [
+  [
+   "Oscar Lindqvist",
+   "Ida Vale",
+   "grandmother"
+  ],
+  [
+   "Oscar Lindqvist",
+   "Ambrose Vale",
+   "great-grandfather"
+  ],
+  [
+   "Iris Marsh",
+   "Oscar Lindqvist",
+   "first cousin"
+  ],
+  [
+   "Ruby Vale",
+   "Iris Marsh",
+   "second cousin"
+  ],
+  [
+   "Iris Marsh",
+   "Samuel Vale",
+   "first cousin once removed"
+  ],
+  [
+   "Elena Marsh",
+   "Rosalind Vale",
+   "aunt"
+  ],
+  [
+   "Iris Marsh",
+   "Walter Vale",
+   "great-uncle"
+  ],
+  [
+   "Ida Vale",
+   "Nadia Okoye",
+   "sister-in-law"
+  ],
+  [
+   "Mei Tan",
+   "Ida Vale",
+   "mother-in-law"
+  ],
+  [
+   "Elena Marsh",
+   "Tomas Lindqvist",
+   "former husband"
+  ],
+  [
+   "Jonas Marsh",
+   "Leo Marsh",
+   "adopted son"
+  ],
+  [
+   "Leo Marsh",
+   "Mei Tan",
+   "adopted mother"
+  ],
+  [
+   "Elena Marsh",
+   "Nadia Okoye",
+   "aunt by marriage"
+  ],
+  [
+   "Nadia Okoye",
+   "Elena Marsh",
+   "niece of your husband"
+  ],
+  [
+   "Ida Vale",
+   "Marcus Marsh",
+   "husband"
+  ],
+  [
+   "Petra Marsh",
+   "Elena Marsh",
+   "sister"
+  ]
+ ],
+ "files": {
+  "family/Old album/Penhallow 1948/scan_001.jpg": {
+   "type": "photo",
+   "date": "1948",
+   "date_from": "folder",
+   "people": [
+    "Ambrose Vale",
+    "Clementine Quill"
+   ],
+   "faces": [
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.636,
+      0.376,
+      0.112,
+      0.174
+     ]
+    },
+    {
+     "person": "Ambrose Vale",
+     "box": [
+      0.849,
+      0.391,
+      0.116,
+      0.18
+     ]
+    }
+   ],
+   "place": "Penhallow",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Penhallow 1948/scan_002.jpg": {
+   "type": "photo",
+   "date": "1948",
+   "date_from": "folder",
+   "people": [
+    "Clementine Quill"
+   ],
+   "faces": [
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.188,
+      0.338,
+      0.106,
+      0.165
+     ]
+    }
+   ],
+   "place": "Penhallow",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Penhallow 1948/scan_003.jpg": {
+   "type": "photo",
+   "date": "1948",
+   "date_from": "folder",
+   "people": [
+    "Ambrose Vale"
+   ],
+   "faces": [
+    {
+     "person": "Ambrose Vale",
+     "box": [
+      0.437,
+      0.379,
+      0.111,
+      0.172
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Penhallow 1948/scan_004.jpg": {
+   "type": "photo",
+   "date": "1948",
+   "date_from": "folder",
+   "place": "Penhallow",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Loose prints/scan_010.jpg": {
+   "type": "photo",
+   "date": "1956",
+   "people": [
+    "Ida Vale"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.436,
+      0.341,
+      0.106,
+      0.166
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Loose prints/scan_011.jpg": {
+   "type": "photo",
+   "date": "1955",
+   "people": [
+    "Ida Vale",
+    "Clementine Quill"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.203,
+      0.343,
+      0.117,
+      0.182
+     ]
+    },
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.708,
+      0.346,
+      0.105,
+      0.164
+     ]
+    }
+   ],
+   "place": "Penhallow",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Loose prints/scan_012.jpg": {
+   "type": "photo",
+   "date": "1950",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Loose prints/scan_013.jpg": {
+   "type": "photo",
+   "date": "1957",
+   "people": [
+    "Clementine Quill"
+   ],
+   "faces": [
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.433,
+      0.362,
+      0.113,
+      0.176
+     ]
+    }
+   ],
+   "place": "Penhallow",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Wedding June 1959/scan_020.jpg": {
+   "type": "photo",
+   "date": "1959-06-06",
+   "date_from": "folder",
+   "people": [
+    "Ida Vale",
+    "Marcus Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.184,
+      0.361,
+      0.113,
+      0.176
+     ]
+    },
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.693,
+      0.337,
+      0.112,
+      0.174
+     ]
+    }
+   ],
+   "event": "Wedding of Ida and Marcus",
+   "width": 1280,
+   "height": 960,
+   "alike": "family/To sort/wedding improved.jpg"
+  },
+  "family/Old album/Wedding June 1959/scan_021.jpg": {
+   "type": "photo",
+   "date": "1959-06-06",
+   "date_from": "folder",
+   "people": [
+    "Ida Vale",
+    "Marcus Marsh",
+    "Ambrose Vale",
+    "Clementine Quill"
+   ],
+   "faces": [
+    {
+     "person": "Ambrose Vale",
+     "box": [
+      0.06,
+      0.343,
+      0.108,
+      0.168
+     ]
+    },
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.322,
+      0.357,
+      0.116,
+      0.18
+     ]
+    },
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.568,
+      0.366,
+      0.116,
+      0.181
+     ]
+    },
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.821,
+      0.366,
+      0.106,
+      0.166
+     ]
+    }
+   ],
+   "event": "Wedding of Ida and Marcus",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Wedding June 1959/scan_022.jpg": {
+   "type": "photo",
+   "date": "1959-06-06",
+   "date_from": "folder",
+   "people": [
+    "Ambrose Vale",
+    "Clementine Quill"
+   ],
+   "faces": [
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.049,
+      0.359,
+      0.089,
+      0.138
+     ]
+    },
+    {
+     "person": "Ambrose Vale",
+     "box": [
+      0.544,
+      0.365,
+      0.092,
+      0.144
+     ]
+    }
+   ],
+   "event": "Wedding of Ida and Marcus",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Wedding June 1959/scan_023.jpg": {
+   "type": "photo",
+   "date": "1959-06-06",
+   "date_from": "folder",
+   "people": [
+    "Marcus Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.042,
+      0.374,
+      0.098,
+      0.152
+     ]
+    }
+   ],
+   "event": "Wedding of Ida and Marcus",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Slides 1960s/slide 01.jpg": {
+   "type": "photo",
+   "date": "1964",
+   "date_from": "folder",
+   "people": [
+    "Marcus Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.101,
+      0.408,
+      0.109,
+      0.17
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Slides 1960s/slide 02.jpg": {
+   "type": "photo",
+   "date": "1965",
+   "date_from": "folder",
+   "people": [
+    "Ida Vale"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.119,
+      0.398,
+      0.107,
+      0.166
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Slides 1960s/slide 03.jpg": {
+   "type": "photo",
+   "date": "1966",
+   "date_from": "folder",
+   "people": [
+    "Ida Vale",
+    "Marcus Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.118,
+      0.377,
+      0.106,
+      0.165
+     ]
+    },
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.442,
+      0.336,
+      0.107,
+      0.166
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Slides 1960s/slide 04.jpg": {
+   "type": "photo",
+   "date": "1968",
+   "date_from": "folder",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Slides 1960s/slide 05.jpg": {
+   "type": "photo",
+   "date": "1966",
+   "date_from": "folder",
+   "people": [
+    "Nadia Okoye"
+   ],
+   "faces": [
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.806,
+      0.41,
+      0.115,
+      0.179
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/1978-07 Summer at the lake/lake 1.jpg": {
+   "type": "photo",
+   "date": "1978-07",
+   "date_from": "folder",
+   "people": [
+    "Marcus Marsh",
+    "Ida Vale"
+   ],
+   "faces": [
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.316,
+      0.408,
+      0.113,
+      0.175
+     ]
+    },
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.812,
+      0.381,
+      0.108,
+      0.168
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Summer at the lake",
+   "width": 1280,
+   "height": 960
+  },
+  "family/1978-07 Summer at the lake/lake 2.jpg": {
+   "type": "photo",
+   "date": "1978-07",
+   "date_from": "folder",
+   "people": [
+    "Elena Marsh",
+    "Jonas Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.106,
+      0.336,
+      0.107,
+      0.167
+     ]
+    },
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.781,
+      0.359,
+      0.106,
+      0.165
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Summer at the lake",
+   "width": 1280,
+   "height": 960,
+   "alike": "family/To sort/lake 2 small.jpg"
+  },
+  "family/1978-07 Summer at the lake/lake 3.jpg": {
+   "type": "photo",
+   "date": "1978-07",
+   "date_from": "folder",
+   "people": [
+    "Jonas Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.442,
+      0.395,
+      0.106,
+      0.166
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Summer at the lake",
+   "width": 1280,
+   "height": 960
+  },
+  "family/1978-07 Summer at the lake/lake 4.jpg": {
+   "type": "photo",
+   "date": "1978-07",
+   "date_from": "folder",
+   "people": [
+    "Clementine Quill",
+    "Ida Vale",
+    "Elena Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.101,
+      0.404,
+      0.111,
+      0.173
+     ]
+    },
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.436,
+      0.339,
+      0.108,
+      0.168
+     ]
+    },
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.786,
+      0.355,
+      0.105,
+      0.164
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Summer at the lake",
+   "width": 1280,
+   "height": 960
+  },
+  "family/1978-07 Summer at the lake/lake 5.jpg": {
+   "type": "photo",
+   "date": "1978-07",
+   "date_from": "folder",
+   "people": [
+    "Marcus Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.582,
+      0.353,
+      0.106,
+      0.165
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Summer at the lake",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Christmas 1987/xmas_1.jpg": {
+   "type": "photo",
+   "date": "1987-12-25",
+   "date_from": "folder",
+   "people": [
+    "Ida Vale",
+    "Marcus Marsh",
+    "Clementine Quill"
+   ],
+   "faces": [
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.08,
+      0.376,
+      0.111,
+      0.172
+     ]
+    },
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.328,
+      0.379,
+      0.114,
+      0.178
+     ]
+    },
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.82,
+      0.379,
+      0.112,
+      0.174
+     ]
+    }
+   ],
+   "event": "Christmas 1987",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Christmas 1987/xmas_2.jpg": {
+   "type": "photo",
+   "date": "1987-12-25",
+   "date_from": "folder",
+   "people": [
+    "Elena Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.072,
+      0.363,
+      0.112,
+      0.174
+     ]
+    }
+   ],
+   "event": "Christmas 1987",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Christmas 1987/xmas_3.jpg": {
+   "type": "photo",
+   "date": "1987-12-25",
+   "date_from": "folder",
+   "people": [
+    "Clementine Quill",
+    "Nadia Okoye"
+   ],
+   "faces": [
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.19,
+      0.36,
+      0.111,
+      0.173
+     ]
+    },
+    {
+     "person": "Clementine Quill",
+     "box": [
+      0.705,
+      0.354,
+      0.109,
+      0.169
+     ]
+    }
+   ],
+   "event": "Christmas 1987",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Christmas 1987/xmas_4.jpg": {
+   "type": "photo",
+   "date": "1987-12-25",
+   "date_from": "folder",
+   "people": [
+    "Jonas Marsh",
+    "Samuel Vale"
+   ],
+   "faces": [
+    {
+     "person": "Samuel Vale",
+     "box": [
+      0.182,
+      0.398,
+      0.114,
+      0.177
+     ]
+    },
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.685,
+      0.322,
+      0.116,
+      0.18
+     ]
+    }
+   ],
+   "event": "Christmas 1987",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0101.jpg": {
+   "type": "photo",
+   "date": "2005-08-02T10:15:00",
+   "date_from": "camera",
+   "people": [
+    "Marcus Marsh",
+    "Ida Vale"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.183,
+      0.399,
+      0.116,
+      0.181
+     ]
+    },
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.692,
+      0.401,
+      0.112,
+      0.174
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "event": "Holiday in Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0102.jpg": {
+   "type": "photo",
+   "date": "2005-08-02T10:40:00",
+   "date_from": "camera",
+   "people": [
+    "Elena Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.784,
+      0.324,
+      0.113,
+      0.175
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "event": "Holiday in Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0103.jpg": {
+   "type": "photo",
+   "date": "2005-08-02T15:05:00",
+   "date_from": "camera",
+   "place": "Port Merrin",
+   "event": "Holiday in Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0104.jpg": {
+   "type": "photo",
+   "date": "2005-08-03T09:30:00",
+   "date_from": "camera",
+   "people": [
+    "Ida Vale"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.446,
+      0.336,
+      0.113,
+      0.175
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "event": "Holiday in Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0105.jpg": {
+   "type": "photo",
+   "date": "2005-08-03T18:20:00",
+   "date_from": "camera",
+   "people": [
+    "Ida Vale",
+    "Marcus Marsh",
+    "Elena Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.064,
+      0.405,
+      0.11,
+      0.171
+     ]
+    },
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.308,
+      0.361,
+      0.112,
+      0.174
+     ]
+    },
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.567,
+      0.331,
+      0.111,
+      0.173
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "event": "Holiday in Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0106.jpg": {
+   "type": "photo",
+   "date": "2005-08-04T11:00:00",
+   "date_from": "camera",
+   "people": [
+    "Marcus Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Marcus Marsh",
+     "box": [
+      0.205,
+      0.394,
+      0.112,
+      0.174
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "event": "Holiday in Port Merrin",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0107.jpg": {
+   "type": "photo",
+   "date": "2006-02-11T19:10:00",
+   "date_from": "camera",
+   "people": [
+    "Jonas Marsh",
+    "Nadia Okoye"
+   ],
+   "faces": [
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.072,
+      0.345,
+      0.116,
+      0.181
+     ]
+    },
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.328,
+      0.327,
+      0.111,
+      0.172
+     ]
+    }
+   ],
+   "event": "Birthday of Nadia",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0108.jpg": {
+   "type": "photo",
+   "date": "2006-02-11T19:32:00",
+   "date_from": "camera",
+   "people": [
+    "Samuel Vale",
+    "Nadia Okoye"
+   ],
+   "faces": [
+    {
+     "person": "Samuel Vale",
+     "box": [
+      0.441,
+      0.336,
+      0.115,
+      0.179
+     ]
+    },
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.771,
+      0.391,
+      0.116,
+      0.181
+     ]
+    }
+   ],
+   "event": "Birthday of Nadia",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0109.jpg": {
+   "type": "photo",
+   "date": "2006-02-11T20:05:00",
+   "date_from": "camera",
+   "people": [
+    "Samuel Vale"
+   ],
+   "faces": [
+    {
+     "person": "Samuel Vale",
+     "box": [
+      0.841,
+      0.39,
+      0.109,
+      0.169
+     ]
+    }
+   ],
+   "event": "Birthday of Nadia",
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0110.jpg": {
+   "type": "photo",
+   "date": "2007-10-21T12:00:00",
+   "date_from": "camera",
+   "people": [
+    "Elena Marsh",
+    "Jonas Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.191,
+      0.392,
+      0.111,
+      0.173
+     ]
+    },
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.692,
+      0.358,
+      0.115,
+      0.179
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0111.jpg": {
+   "type": "photo",
+   "date": "2008-05-17T14:45:00",
+   "date_from": "camera",
+   "people": [
+    "Ida Vale",
+    "Nadia Okoye"
+   ],
+   "faces": [
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.186,
+      0.404,
+      0.11,
+      0.171
+     ]
+    },
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.691,
+      0.375,
+      0.108,
+      0.168
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960,
+   "alike": "family/To sort/garden again.jpg"
+  },
+  "family/Phone/IMG_20180714_112000.jpg": {
+   "type": "photo",
+   "date": "2018-07-14T11:20:00",
+   "date_from": "camera",
+   "people": [
+    "Elena Marsh",
+    "Samuel Vale"
+   ],
+   "faces": [
+    {
+     "person": "Samuel Vale",
+     "box": [
+      0.102,
+      0.384,
+      0.112,
+      0.174
+     ]
+    },
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.767,
+      0.373,
+      0.113,
+      0.176
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Lake weekend 2018",
+   "gps": [
+    54.50189,
+    -3.150365
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Phone/IMG_20180714_114500.jpg": {
+   "type": "photo",
+   "date": "2018-07-14T11:45:00",
+   "date_from": "camera",
+   "people": [
+    "Jonas Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.449,
+      0.332,
+      0.106,
+      0.165
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Lake weekend 2018",
+   "sideways": true,
+   "gps": [
+    54.501996,
+    -3.150317
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Phone/IMG_20180714_173000.jpg": {
+   "type": "photo",
+   "date": "2018-07-14T17:30:00",
+   "date_from": "camera",
+   "people": [
+    "Elena Marsh",
+    "Jonas Marsh",
+    "Nadia Okoye"
+   ],
+   "faces": [
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.118,
+      0.364,
+      0.114,
+      0.178
+     ]
+    },
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.432,
+      0.349,
+      0.116,
+      0.18
+     ]
+    },
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.789,
+      0.336,
+      0.108,
+      0.168
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Lake weekend 2018",
+   "gps": [
+    54.502201,
+    -3.150748
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Phone/IMG_20180715_090500.jpg": {
+   "type": "photo",
+   "date": "2018-07-15T09:05:00",
+   "date_from": "camera",
+   "people": [
+    "Nadia Okoye"
+   ],
+   "faces": [
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.456,
+      0.386,
+      0.11,
+      0.171
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Lake weekend 2018",
+   "sideways": true,
+   "gps": [
+    54.501711,
+    -3.15013
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Phone/IMG_20180715_135000.jpg": {
+   "type": "photo",
+   "date": "2018-07-15T13:50:00",
+   "date_from": "camera",
+   "people": [
+    "Samuel Vale"
+   ],
+   "faces": [
+    {
+     "person": "Samuel Vale",
+     "box": [
+      0.703,
+      0.343,
+      0.113,
+      0.176
+     ]
+    }
+   ],
+   "place": "Lake house",
+   "event": "Lake weekend 2018",
+   "sideways": true,
+   "gps": [
+    54.501907,
+    -3.150613
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Phone/IMG_20190302_201000.jpg": {
+   "type": "photo",
+   "date": "2019-03-02T20:10:00",
+   "date_from": "camera",
+   "people": [
+    "Elena Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.702,
+      0.389,
+      0.114,
+      0.178
+     ]
+    }
+   ],
+   "place": "Marsh flat",
+   "gps": [
+    51.900497,
+    4.490276
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Phone/IMG_20190302_180000.jpg": {
+   "type": "photo",
+   "date": "2019-03-02T18:00:00",
+   "date_from": "camera",
+   "people": [
+    "Jonas Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.451,
+      0.372,
+      0.109,
+      0.17
+     ]
+    }
+   ],
+   "place": "Marsh flat",
+   "sideways": true,
+   "gps": [
+    51.900369,
+    4.490281
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Phone/IMG_20190303_103000.jpg": {
+   "type": "photo",
+   "date": "2019-03-03T10:30:00",
+   "date_from": "camera",
+   "people": [
+    "Elena Marsh",
+    "Jonas Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.325,
+      0.406,
+      0.106,
+      0.165
+     ]
+    },
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.57,
+      0.348,
+      0.115,
+      0.179
+     ]
+    }
+   ],
+   "place": "Marsh flat",
+   "gps": [
+    51.900211,
+    4.49002
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Old album/Loose prints/copy of xmas.jpg": {
+   "type": "photo",
+   "duplicate_of": "family/Christmas 1987/xmas_2.jpg"
+  },
+  "family/To sort/lake elena.jpg": {
+   "type": "photo",
+   "duplicate_of": "family/Phone/IMG_20180714_112000.jpg"
+  },
+  "family/To sort/DSC_0104.jpg": {
+   "type": "photo",
+   "duplicate_of": "family/Camera/DSC_0104.jpg"
+  },
+  "family/To sort/lake 2 small.jpg": {
+   "type": "photo",
+   "alike": "family/1978-07 Summer at the lake/lake 2.jpg",
+   "people": [
+    "Elena Marsh",
+    "Jonas Marsh"
+   ]
+  },
+  "family/To sort/wedding improved.jpg": {
+   "type": "photo",
+   "alike": "family/Old album/Wedding June 1959/scan_020.jpg",
+   "people": [
+    "Ida Vale",
+    "Marcus Marsh"
+   ]
+  },
+  "family/To sort/garden again.jpg": {
+   "type": "photo",
+   "alike": "family/Camera/DSC_0111.jpg",
+   "people": [
+    "Ida Vale",
+    "Nadia Okoye"
+   ]
+  },
+  "family/Old album/Loose prints/scan_010_b.jpg": {
+   "type": "photo",
+   "back_of": "family/Old album/Loose prints/scan_010.jpg",
+   "says": "Ida at Port Merrin, 1956"
+  },
+  "family/Phone/IMG_20190721_160000.heic": {
+   "type": "photo",
+   "date": "2019-07-21T16:00:00",
+   "date_from": "camera",
+   "people": [
+    "Samuel Vale",
+    "Elena Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Samuel Vale",
+     "box": [
+      0.199,
+      0.402,
+      0.114,
+      0.178
+     ]
+    },
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.695,
+      0.409,
+      0.115,
+      0.179
+     ]
+    }
+   ],
+   "place": "Port Merrin",
+   "gps": [
+    50.0312,
+    -5.6187
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "family/Camera/DSC_0150.jpg": {
+   "type": "photo",
+   "date": "2009-06-01T12:00:00",
+   "date_from": "camera",
+   "pictures": 2
+  },
+  "family/To sort/2011-04-23 walk.png": {
+   "type": "photo",
+   "date": "2011-04-23",
+   "date_from": "file"
+  },
+  "family/Documents/school report.tif": {
+   "type": "photo",
+   "pages": 2
+  },
+  "family/Camera/MOV_0120.avi": {
+   "type": "video",
+   "seconds": 8,
+   "people": [
+    "Marcus Marsh"
+   ],
+   "plays": false
+  },
+  "family/Phone/VID_20180715_101500.mp4": {
+   "type": "video",
+   "seconds": 6,
+   "people": [
+    "Elena Marsh"
+   ],
+   "plays": true,
+   "date": "2018-07-15T10:15:00",
+   "date_from": "file"
+  },
+  "family/Documents/honey cake.txt": {
+   "type": "document",
+   "words": "cinnamon hives",
+   "wrote": [
+    "Clementine Quill"
+   ]
+  },
+  "family/Documents/Speech for Marcus 1994.pdf": {
+   "type": "document",
+   "words": "captain boats",
+   "about": [
+    "Marcus Marsh"
+   ],
+   "date": "1994",
+   "date_from": "file",
+   "pages": 1
+  },
+  "family/Documents/letter from Ida 1961.jpg": {
+   "type": "photo",
+   "text": "Port Merrin, 9 August 1961\n\nDear Clementine,\n\nThe boat came in late but the children\nwere good as gold. Elena has found a\nstarfish and calls it Winston.\n\nMarcus mended the garden gate. We hope\nto see you both at the lake house\nbefore the summer ends.\n\nYour loving daughter,\nIda",
+   "wrote": [
+    "Ida Vale"
+   ],
+   "date": "1961-08-09",
+   "date_from": "file"
+  },
+  "family/Documents/letter to Hugo.pdf": {
+   "type": "document",
+   "scanned": true,
+   "about": [
+    "Hugo Marsh"
+   ],
+   "pages": 1
+  },
+  "family/Documents/family meeting.docx": {
+   "type": "document",
+   "words": "negatives albums"
+  },
+  "family/Family tree/vale and marsh.ged": {
+   "type": "document",
+   "people_count": 25,
+   "families": 8
+  },
+  "later/vale and marsh 2021.ged": {
+   "type": "document",
+   "people_count": 26
+  },
+  "later/2021-05-10 visit.jpg": {
+   "type": "photo",
+   "date": "2021-05-10",
+   "date_from": "file",
+   "people": [
+    "Ida Vale"
+   ],
+   "faces": [
+    {
+     "person": "Ida Vale",
+     "box": [
+      0.44,
+      0.379,
+      0.116,
+      0.181
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "later/2021-06-10 visit.jpg": {
+   "type": "photo",
+   "date": "2021-06-10",
+   "date_from": "file",
+   "people": [
+    "Nadia Okoye",
+    "Jonas Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Nadia Okoye",
+     "box": [
+      0.448,
+      0.402,
+      0.106,
+      0.166
+     ]
+    },
+    {
+     "person": "Jonas Marsh",
+     "box": [
+      0.784,
+      0.317,
+      0.108,
+      0.168
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  },
+  "later/2021-07-10 visit.jpg": {
+   "type": "photo",
+   "date": "2021-07-10",
+   "date_from": "file",
+   "people": [
+    "Elena Marsh"
+   ],
+   "faces": [
+    {
+     "person": "Elena Marsh",
+     "box": [
+      0.099,
+      0.378,
+      0.112,
+      0.174
+     ]
+    }
+   ],
+   "width": 1280,
+   "height": 960
+  }
+ }
+}

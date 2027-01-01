@@ -21,9 +21,9 @@ from kinfolio.server import start_process
 from kinfolio.updater import API, UpdateError, Updater
 
 
-def note(root: Path) -> Path:
+def note(root: Path, data: Path | None = None) -> Path:
     """Where the running one's port and key are kept: this user's own temporary folder, never the drive."""
-    return Path(tempfile.gettempdir()) / f"kinfolio-{hashlib.sha256(str(root).lower().encode()).hexdigest()[:16]}.json"
+    return Path(tempfile.gettempdir()) / f"kinfolio-{hashlib.sha256(str(data or root).lower().encode()).hexdigest()[:16]}.json"
 
 
 def answers(port: int, token: str, wait: float = 2) -> bool:
@@ -35,9 +35,9 @@ def answers(port: int, token: str, wait: float = 2) -> bool:
         return False
 
 
-def already(root: Path) -> tuple[int, str] | None:
+def already(root: Path, data: Path | None = None) -> tuple[int, str] | None:
     try:
-        found = json.loads(note(root).read_text("utf-8"))
+        found = json.loads(note(root, data).read_text("utf-8"))
         port, token = int(found["port"]), str(found["token"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -75,6 +75,7 @@ def main() -> int:
     options.add_argument("--check-update", action="store_true", help="list what is new on GitHub")
     options.add_argument("--update", action="store_true", help="install the newest release")
     options.add_argument("--api", default=API, help=argparse.SUPPRESS)  # tests: a made-up GitHub
+    options.add_argument("--data", type=lambda p: Path(p).resolve(), help=argparse.SUPPRESS)  # tests: another folder for archive/
     given = options.parse_args()
     if given.check_update or given.update:
         try:
@@ -82,21 +83,21 @@ def main() -> int:
         except UpdateError as problem:
             print(problem)
             return 1
-    found = already(pc.ROOT)
+    found = already(pc.ROOT, given.data)
     if not found:
         print("Starting KinFolio...", flush=True)
         with socket.socket() as free:
             free.bind(("127.0.0.1", 0))
             port = free.getsockname()[1]
         token = secrets.token_hex(24)
-        process = start_process(pc.ROOT, port, token, given.api)
+        process = start_process(pc.ROOT, port, token, given.api, given.data)
         end = time.monotonic() + 60
         while not answers(port, token, 1):
             if process.poll() is not None or time.monotonic() > end:
                 print("KinFolio did not start. The reason is at the end of logs\\server.log.")
                 return 1
             time.sleep(0.2)
-        note(pc.ROOT).write_text(json.dumps({"port": port, "token": token}), "utf-8")
+        note(pc.ROOT, given.data).write_text(json.dumps({"port": port, "token": token}), "utf-8")
         found = port, token
     address = f"http://127.0.0.1:{found[0]}/#token={found[1]}"
     if given.no_browser:

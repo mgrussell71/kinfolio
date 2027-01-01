@@ -28,7 +28,7 @@ DIRS = ("app", "docs")
 TOP = ("Start.cmd", "README.md", "LICENSE")
 # What a release must have before anything is changed.
 NEEDS = ("Start.cmd", "app/runtime.txt", "app/kinfolio/launch.py", "app/kinfolio/server.py", "app/kinfolio/updater.py",
-         "app/kinfolio/pc.py", "app/ui/index.html", "app/ui/app.js", "app/ui/update.js")
+         "app/kinfolio/pc.py", "app/kinfolio/parts.py", "app/parts.json", "app/ui/index.html", "app/ui/app.js", "app/ui/update.js")
 KEEP_BACKUPS = 5
 
 
@@ -44,7 +44,7 @@ class Updater:
     # ---- this copy ------------------------------------------------------------------------------
 
     def checkout(self) -> bool:
-        return (self.root / ".git").exists()
+        return (self.root / ".git").exists() or (self.root / "TRIAL.txt").exists()
 
     def version(self) -> dict | None:
         try:

@@ -1,0 +1,205 @@
+"""The family tree: the people around someone, the list of everybody, and family tree files."""
+from kinfolio.core import family, gedcom, safe, search
+from kinfolio.web import CoreError, call
+from kinfolio.web.people import card, change, fact_value, named, new_person, page_of, subject, text_of
+
+MOST = 160   # people drawn at once
+
+
+def start(k) -> str | None:
+    """Where the tree opens: at the one who is speaking, or else at whoever has the most family and photos around them."""
+    if k.me in k.tree().people:
+        return k.me
+    from kinfolio.web.people import counted
+    tree, n = k.tree(), counted(k)
+    near = lambda p: len(tree.parents.get(p, ())) + len(tree.children.get(p, ())) + len(tree.partners.get(p, ()))  # noqa: E731
+    return max(tree.people, key=lambda p: (near(p) > 1, n.get(p, 0), near(p), p), default=None)
+
+
+@call("tree/around")
+def around(k, ask):
+    """The people around one person: `up` generations before, `down` after, with partners, brothers and sisters. The page draws it."""
+    tree = k.tree()
+    focus = k.root_of(ask["person"]) if ask.get("person") else start(k)
+    if not focus and not ask.get("person"):
+        return {"focus": None, "people": [], "parents": [], "partners": [], "siblings": [], "cut": False, "total": 0}
+    if focus not in tree.people:
+        raise CoreError("That person is not in the family.")
+    up, down = min(int(ask.get("up", 2)), 8), min(int(ask.get("down", 2)), 8)
+    level, waiting, cut = {focus: 0}, [], False
+
+    def take(those, at) -> list[str]:
+        nonlocal cut
+        new = [p for p in tree.by_birth(those) if p not in level]
+        cut = cut or len(level) + len(new) > MOST
+        new = new[:MOST - len(level)]
+        level.update(dict.fromkeys(new, at))
+        return new
+
+    take(tree.partners.get(focus, ()), 0)
+    waiting = [focus]
+    for step in range(1, up + 1):
+        waiting = take([q for p in waiting for q in tree.parents.get(p, ())], -step)
+    waiting = [focus]
+    for step in range(1, down + 1):
+        waiting = take([q for p in waiting for q in tree.children.get(p, ())], step)
+        take([q for p in waiting for q in tree.partners.get(p, ())], step)
+    if up:
+        take(tree.siblings(focus), 0)
+    if ask.get("wide"):     # the brothers and sisters of parents and grandparents too
+        for p in [p for p, at in level.items() if at < 0]:
+            take(tree.siblings(p), level[p])
+    hidden = lambda those: sum(1 for p in those if p not in level)  # noqa: E731
+    people = [{**card(k, p), "level": at, "more": {"parents": hidden(tree.parents.get(p, ())), "children": hidden(tree.children.get(p, ())),
+               "partners": hidden(tree.partners.get(p, ())), "siblings": hidden(tree.siblings(p))}} for p, at in level.items()]
+    return {"focus": focus, "people": people, "parents": [{"child": c, "parent": p, "how": how} for c in level for p, how in tree.parents.get(c, {}).items() if p in level],
+            "partners": [{"a": a, "b": b, **{n: link.get(n) for n in ("kind", "from", "to", "ended")}} for a in level for b, link in tree.partners.get(a, {}).items() if b in level and a < b],
+            "siblings": [{"a": a, "b": b} for a in level for b in sorted(tree.sibs.get(a, ())) if b in level and a < b],
+            "cut": cut, "total": len(tree.people)}
+
+
+@call("tree/alone")
+def alone(k, ask):
+    """Everybody who isn't linked to the family yet, 60 at a time."""
+    those, (limit, offset) = k.tree().alone(), page_of(ask, 60, 300)
+    return {"people": [card(k, p) for p in those[offset:offset + limit]], "total": len(those)}
+
+
+@call("tree/list")
+def everybody(k, ask):
+    """People by name, 60 at a time, or those with the most photos first (sort: "count"). Words find any of their names."""
+    limit, offset = min(int(ask.get("limit") or 60), 500), int(ask.get("offset") or 0)
+    there = [p["id"] for p in search.entities(k.a, "person", str(ask.get("words") or ""), limit=100_000)] if ask.get("words") else list(k.tree().people)
+    cards = k.tree().people
+    if ask.get("sort") == "count":
+        from kinfolio.web.people import counted
+        n = counted(k)
+        there.sort(key=lambda p: (-n.get(p, 0), cards[p]["name"].casefold()))
+    else:
+        there.sort(key=lambda p: cards[p]["name"].casefold())
+    return {"people": [card(k, p) for p in there[offset:offset + limit]], "total": len(there)}
+
+
+@call("tree/relation")
+def relation(k, ask):
+    """What two people are to each other. Without `to`: to the one who is speaking."""
+    one, two = k.root_of(ask.get("to")) if ask.get("to") else k.me, k.root_of(ask.need("person"))
+    if not one:
+        raise CoreError("Say who you are first: then KinFolio knows what everybody is to you.")
+    if not two:
+        raise CoreError("That person is not in the family.")
+    return family.relationship(k.a, one, two, k.tree())
+
+
+# ---- family tree files -------------------------------------------------------------------------------------------------
+
+_read: dict[str, dict] = {}     # what is in a file: it never changes, and a large one takes a second to read
+
+
+def _inside(a, sha: str) -> dict:
+    if sha not in _read:
+        original = a.original(sha)
+        if not original:
+            return {"people": None, "families": None, "problem": "The file is missing on this drive."}
+        try:
+            with open(safe.long(original), "rb") as file:
+                tree = gedcom.read(file.read())
+            _read[sha] = {"people": len(tree["people"]), "families": len(tree["families"]), "problem": None}
+        except CoreError as problem:       # said beside the file, so that the others are still listed
+            _read[sha] = {"people": None, "families": None, "problem": str(problem)}
+        except OSError as problem:
+            return {"people": None, "families": None, "problem": f"The file can't be read: {problem.strerror or problem}."}
+    return _read[sha]
+
+
+@call("tree/files")
+def tree_files(k, ask):
+    """The family tree files among the items, the newest first, and when each was brought in."""
+    found = k.a.db.execute("SELECT sha, name, added FROM items WHERE type='document' AND (name LIKE '%.ged' OR name LIKE '%.gedcom') ORDER BY added DESC, item DESC").fetchall()
+    trees = []
+    for sha, name, added in found:
+        brought = k.a.answer(sha, "searched", gedcom.TOOL)
+        trees.append({"sha": sha, "name": name, "added": added, "brought": brought.get("at") if brought["value"] is not None else None, **_inside(k.a, sha)})
+    return {"trees": trees}
+
+
+@call("tree/bring")
+def tree_bring(k, ask):
+    a, sha, by = k.a, ask.need("sha"), k.by
+    if not a.item(sha) or not a.original(sha):
+        raise CoreError("That file is not in the archive.")
+
+    def bring(job):
+        job.say("Reading the family tree")
+        return gedcom.bring_in(a, sha, by=by)
+    return k.jobs.add("Bringing in the family tree", bring, kind="tree", page="#tree", doing="bringing in a family tree")
+
+
+# ---- drawing links by hand ---------------------------------------------------------------------------------------------
+
+HOWS, PARTNERS = ("birth", "adopted", "step", "foster"), ("married", "partners", "divorced")
+
+
+@call("tree/link")
+def tree_link(k, ask):
+    """Someone who is there already, or a new person, becomes a parent, child, partner, brother or sister. Everything is checked before anything is written,
+    and it is one step with one undo. `with`: the other parent, for a child of two people."""
+    tree, person, as_ = k.tree(), subject(k, ask.need("person"), "person"), ask.need("as")
+    if as_ not in ("parent", "child", "partner", "sibling"):
+        raise CoreError("Choose parent, partner, child, or brother or sister.")
+    how = ask.get("how")        # when it isn't said, what is known already stays
+    if how and how not in HOWS:
+        raise CoreError("Choose by birth, adopted, step or foster.")
+    other, picks = (subject(k, ask["other"], "person"), []) if ask.get("other") else new_person(ask)
+    if other == person:
+        raise CoreError("Choose two people.")
+
+    def parent(child: str, of: str) -> None:
+        if child in tree.people and of in tree.people and child in tree.ancestors(of):
+            raise CoreError("Someone can't be their own ancestor.")
+        picks.append({"about": child, "kind": "parent", "key": of, "value": how or tree.parents.get(child, {}).get(of) or "birth", "replace": True})
+    if as_ == "parent":
+        parent(person, other)
+    elif as_ == "child":
+        parent(other, person)
+        if ask.get("with"):
+            second = subject(k, ask["with"], "person")
+            if second in (person, other):
+                raise CoreError("Choose somebody else as the other parent.")
+            parent(other, second)
+    elif as_ == "sibling":
+        if parents := tree.parents.get(person):
+            for one in parents:
+                parent(other, one)
+        else:       # nobody said who the parents are
+            picks += [{"about": about, "kind": kind, "key": key, "value": value} for about, kind, key, value in family.links(k.a, tree, other, "sibling", person, None, "birth", "married")]
+    else:
+        known = tree.partners.get(person, {}).get(other, {})
+        kind = ask.get("kind") or known.get("kind") or "married"
+        if kind not in PARTNERS:
+            raise CoreError("Choose married or partners.")
+        said = {"kind": kind, **{n: fact_value("date", ask[n]) for n in ("from", "to") if n in ask}, **({"ended": text_of(ask, "ended", 60)} if "ended" in ask else {})}
+        value = {n: v for n, v in {**known, **said}.items() if v}     # what was known, such as where they married, stays
+        low, high = _written_as(k, person, other)
+        picks.append({"about": low, "kind": "partner", "key": high, "value": value, "replace": True})
+    name = named(k, other) or text_of(ask, "name")
+    word = {"parent": "a parent", "child": "a child", "partner": "the partner", "sibling": "a brother or sister"}[as_]
+    done = change(k, picks, f"{name or 'Someone'}, {word} of {named(k, person) or 'someone'}")
+    return {"other": card(k, other), "batch": done["batch"]}
+
+
+def _written_as(k, one: str, two: str) -> tuple[str, str]:
+    """A couple is written once, about the ID that sorts first. When somebody was joined with another, it may stand under that one's ID: then it is corrected there."""
+    row = k.a.db.execute("""SELECT n.a, n.b FROM kin n JOIN entities x ON x.id=n.a JOIN entities y ON y.id=n.b
+                            WHERE n.link='partner' AND (x.root=? AND y.root=? OR x.root=? AND y.root=?) LIMIT 1""", (one, two, two, one)).fetchone()
+    return row or tuple(sorted((one, two)))
+
+
+@call("tree/unlink")
+def tree_unlink(k, ask):
+    person, other = subject(k, ask.need("person"), "person"), subject(k, ask.need("other"), "person")
+    if other not in k.tree().parents.get(person, {}) and other not in k.tree().children.get(person, {}) and other not in k.tree().partners.get(person, {}):
+        raise CoreError("These two are not parent and child, nor partners. For brothers and sisters, change their parents.")
+    picks = [{"about": x, "kind": link, "key": y, "no": True, "replace": True} for x, y, link in k.a.db.execute("""SELECT n.a, n.b, n.link FROM kin n JOIN entities x ON x.id=n.a JOIN entities y ON y.id=n.b
+             WHERE x.root=? AND y.root=? OR x.root=? AND y.root=?""", (person, other, other, person)).fetchall()]
+    return {"batch": change(k, picks, f"{named(k, person)} and {named(k, other)} are not linked")["batch"]}
