@@ -5,10 +5,10 @@ them all, let someone untick a few, and then use bulk.apply(). Nothing is stored
 """
 from datetime import date
 
-from kinfolio.core import edtf, lookalike, places, scenes
+from kinfolio.core import clues, edtf, lookalike, places, scenes
 from kinfolio.core.paths import CoreError
 
-KINDS = {"folder": "Same folder", "day": "Same day", "event": "Likely the same event", "place": "Same place", "people": "The same people", "alike": "Look-alikes", "scene": "Looks like the same place"}
+KINDS = {"folder": "Probably together: they lay in one folder", "day": "Same day", "event": "Likely the same event", "place": "Same place", "people": "The same people", "alike": "Look-alikes", "scene": "Looks like the same place"}
 
 
 def _days(number: int) -> int:
@@ -42,7 +42,11 @@ def offers(a, kinds=("event", "folder", "day", "place", "people", "alike"), limi
     def add(kind, key, title, count, bare_, when=None, cover=()):
         found.append({"key": f"{kind}|{key}", "kind": kind, "why": KINDS[kind], "title": title, "count": count, "bare": bare_, "date": when, "cover": list(cover)[:4]})
     if "folder" in kinds:
-        for folder, n, b in db.execute(f"SELECT i.folder, count(*) n, sum({bare}) FROM items i GROUP BY i.folder HAVING n>=? ORDER BY 3 DESC LIMIT ?", (least, limit)).fetchall():
+        for folder, n, b in db.execute(f"SELECT i.folder, count(*) n, sum({bare}) FROM items i GROUP BY i.folder HAVING n>=? ORDER BY 3 DESC", (least,)).fetchall():
+            if clues.says_nothing(folder):
+                continue
+            if sum(o["kind"] == "folder" for o in found) >= limit:
+                break
             add("folder", folder, folder.split("/")[-1], n, b, cover=[s for s, in db.execute("SELECT sha FROM items WHERE folder=? LIMIT 4", (folder,))])
     if "day" in kinds:
         for day, n, b in db.execute(f"SELECT i.d0, count(*) n, sum({bare}) FROM items i WHERE i.d0=i.d1 GROUP BY i.d0 HAVING n>=? ORDER BY 3 DESC LIMIT ?", (least, limit)).fetchall():

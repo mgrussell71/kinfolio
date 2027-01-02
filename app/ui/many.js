@@ -127,7 +127,7 @@ async function newPerson(name) {
   return dialog(`Add ${name} as a new person?`, (close) => {
     const called = text('Name', name, { maxlength: 200 }), place = placeForm(name.split(' ')[0]);
     return [names.length ? el('section', { class: 'plain' }, el('p', {}, el('b', {}, 'Is it somebody who is there already?')), el('div', { class: 'likeThem' }, names.map((p) => el('button', { type: 'button', onclick: () => close(p) }, face(p, 'tiny'), el('span', {}, el('b', {}, p.name), ' ', el('span', { class: 'muted small' }, [p.years, yours(p)].filter(Boolean).join(', '))))))) : null,
-      field('Name', called), others.length ? el('div', { class: 'field' }, el('span', {}, `How is ${name.split(' ')[0]} related to the family?`), place.node, el('span', { class: 'hint' }, 'When you don\u2019t know yet, KinFolio keeps it for you under \u201CTo answer\u201D.')) : null,
+      field('Name', called), others.length ? el('div', { class: 'field' }, el('span', {}, `How is ${name.split(' ')[0]} related to the family?`), place.node, el('span', { class: 'hint' }, 'When you don\u2019t know yet, KinFolio keeps it for you under \u201CTo Answer\u201D.')) : null,
       el('div', { class: 'row' }, button('Add as a new person', () => { const now = called.value.trim(); if (!now) throw new Error('Type a name.'); close({ kind: 'person', id: null, name: now, place: place.value() }); }, 'change'), button('Cancel', () => close()))];
   }, 'wideBox');
 }

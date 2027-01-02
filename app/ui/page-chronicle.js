@@ -102,28 +102,38 @@ const chron = (() => {
 
 (() => {
   const tens = (at) => `${at.slice(0, 3)}0s`, under = (home, at) => home === at || home.startsWith(`${at}-`) || (at.endsWith('X') && home.slice(0, 3) === at.slice(0, 3));
+  const newest = () => prefs.get('timeOrder', 'new') !== 'old';
+  const order = () => seg('Order of time', [['new', 'Newest first'], ['old', 'Oldest first']], newest() ? 'new' : 'old', (v) => { prefs.set('timeOrder', v); readRoute(true); });
+  // The empty stretch between two parts, whichever way time runs
+  const between = (last, n, s = '') => { if (last === null) return null; const a = Math.min(last, n) + 1, b = Math.max(last, n) - 1; return b < a ? null : s ? nothingFrom(`${a}0`, `${b}0`, s) : nothingFrom(a, b); };
+  async function myTimeline() {
+    if (!live.now.me) await whoDialog(false);
+    if (live.now.me) go('person', [live.now.me.id]); else if (live.now.by) banner('KinFolio knows your name, but not who you are in the family tree. Choose yourself under Who are you, at the top right.');
+  }
   const upper = (w) => w[0].toUpperCase() + w.slice(1), nothingFrom = (a, b, s = '') => chron.gap(a === b ? `Nothing from ${s ? 'the ' : ''}${a}${s} yet` : `Nothing from ${s ? 'the ' : ''}${a}${s} to ${s ? 'the ' : ''}${b}${s} yet`);
 
   page('chronicle', { title: 'Chronicle', ruler: true, async draw(host, mine) {
     await live.ready();
     const { f, chips, name } = await chron.narrowed(mine, address('chronicle')), q = chron.quoted(f);
     ruler.filter(f);
-    const [t, told] = await Promise.all([ask('time/page', { filters: f }), ask('time/stories', { filters: f, each: 3 })]); if (mine.gone) return;
+    const [t, told] = await Promise.all([ask('time/page', { filters: f, newest: newest() }), ask('time/stories', { filters: f, each: 3 })]); if (mine.gone) return;
     if (!t.total && !t.milestones.length && !t.events.length && !chips) {
       host.append(head('The family chronicle'), nothing('Every family has a story. Add photos, videos and papers, and it is told here in the order of time: decades, years and days, with the people and what they remember.', link('Add the first photos', 'add', [], null, 'go')));
       return;
     }
-    const full = t.parts.filter((p) => p.count), stretch = full.length ? `, from the ${full[0].title} to the ${full.at(-1).title}` : '';
+    const full = t.parts.filter((p) => p.count).sort((a, b) => (a.at < b.at ? -1 : 1)), stretch = full.length ? `, from the ${full[0].title} to the ${full.at(-1).title}` : '';
     const used = new Set(), quote = (at) => { const s = told.stories.find((x) => under(x.home, at) && !used.has(x.sha)); if (s) used.add(s.sha); return s ? chron.story(s, 240) : null; };
     let last = null;
-    host.append(head(name ? `The chronicle of ${name}` : 'The family chronicle', `${many(t.total, 'item')}${stretch}`, t.total ? chron.play('Play it all', f) : null), chips || '',
+    const shelves = () => t.shelves.map((s) => chron.knot(upper(s.title), null, s, s.count > s.cover.length ? chron.all({ ...f, home: s.home }, { title: s.title, first: 6 }) : chron.pictures(s.cover, { title: s.title })));
+    host.append(head(name ? `The chronicle of ${name}` : 'The family chronicle', `${many(t.total, 'item')}${stretch}`, t.total ? chron.play('Play it all', f) : null, name ? null : button('My timeline', myTimeline)), chips || '', el('div', { class: 'row tight' }, order()),
       chron.thread(
-        t.shelves.map((s) => chron.knot(upper(s.title), null, s, s.count > s.cover.length ? chron.all({ ...f, home: s.home }, { title: s.title, first: 6 }) : chron.pictures(s.cover, { title: s.title }))),
+        newest() ? null : shelves(),
         t.parts.map((p) => {
-          const ten = +p.at.slice(0, 3), empty = last !== null && ten > last + 1 ? nothingFrom(`${last + 1}0`, `${ten - 1}0`, 's') : null, events = p.events.map((id) => t.events.find((e) => e.id === id)).filter(Boolean).slice(0, 3); last = ten;
+          const ten = +p.at.slice(0, 3), empty = between(last, ten, 's'), events = p.events.map((id) => t.events.find((e) => e.id === id)).filter(Boolean).slice(0, 3); last = ten;
           return [empty, chron.knot(p.title, address('time', [p.at], q), p, events.map((e) => chron.eventCard(e, { note: 200 })), p.events.length > 3 ? el('p', { class: 'small' }, link(`and ${many(p.events.length - events.length, 'more event')}`, 'time', [p.at], q)) : null,
             p.cover.length ? chron.pictures(p.cover, { title: p.title, high: 200 }) : null, quote(p.at), chron.milestones(t.milestones.filter((m) => under(m.home, p.at))), p.count > p.cover.length ? el('p', {}, link(`More of the ${p.title}`, 'time', [p.at], q)) : null)];
         }),
+        newest() ? shelves() : null,
         t.undated ? chron.knot('No date', q ? null : address('dating'), { count: t.undated, cls: 'quiet' }, el('p', { class: 'prose' }, 'When were these? Somebody in the family may know.'), el('p', { class: 'row' }, link('Date these photos', 'dating', [], null, 'go')), chron.all({ ...f, home: 'undated' }, { title: 'No date', first: 6, high: 130 })) : null),
       !t.total ? el('p', { class: 'empty' }, 'No photos yet.') : '');
   } });
@@ -134,7 +144,7 @@ const chron = (() => {
     if (!at) { go('chronicle'); return; }
     ruler.filter(f); ruler.at(at.replace('?', ''));
     if (maybe) { await couldBe(host, mine, at.slice(1), f, q); return; }
-    const [t, told] = await Promise.all([ask('time/page', { at, filters: f }), ask('time/stories', at.length > 4 ? { filters: here, limit: 200 } : { filters: here, each: 2 })]); if (mine.gone) return;
+    const [t, told] = await Promise.all([ask('time/page', { at, filters: f, newest: newest() }), ask('time/stories', at.length > 4 ? { filters: here, limit: 200 } : { filters: here, each: 2 })]); if (mine.gone) return;
     const title = t.level === 'decade' ? `The ${tens(at)}` : t.title, year = at.slice(0, 4), some = t.level === 'decade' || t.level === 'year'; heading(title);
     const to = (x) => address('time', [x], q), above = [el('a', { href: address('chronicle', [], q) }, name || 'Chronicle')];
     if (t.level !== 'decade') above.push(el('a', { href: to(`${at.slice(0, 3)}X`) }, tens(at)));
@@ -148,17 +158,19 @@ const chron = (() => {
     let last = null; const swap = el('div', {});
     const thread = () => {
       last = null;
+      const unsure = loose.length && !shelf ? chron.knot(t.level === 'day' ? 'This day' : `Some time in ${t.level === 'decade' ? `the ${tens(at)}` : t.title}`, null, { cls: 'quiet' }, loose) : null, late = newest() && t.level !== 'day';
       return chron.thread(
-        loose.length && !shelf ? chron.knot(t.level === 'day' ? 'This day' : `Some time in ${t.level === 'decade' ? `the ${tens(at)}` : t.title}`, null, { cls: 'quiet' }, loose) : null,
+        late ? null : unsure,
         t.level === 'day' && t.total ? chron.knot('Pictures', null, { count: t.total, cls: '' }, stories(() => true), chron.all(here, { title, high: 220 })) : null,
         t.parts.map((p) => {
-          const n = +p.at.slice(-4), gap = t.level === 'decade' && last !== null && n > last + 1 ? nothingFrom(last + 1, n - 1) : null; last = n;
+          const n = +p.at.slice(-4), gap = t.level === 'decade' ? between(last, n) : null; last = n;
           const events = t.events.filter((e) => under(e.home, p.at)), more = p.events.length - events.length;
           return [gap, chron.knot(t.level === 'decade' ? p.title : p.title.replace(` ${year}`, ''), to(p.at), p, events.map((e) => chron.eventCard(e)), more > 0 ? el('p', { class: 'small' }, el('a', { href: to(p.at) }, `and ${many(more, 'more event')}`)) : null,
             t.milestones.filter((m) => under(m.home, p.at)).map(chron.milestone), stories((s) => under(s.home, p.at), told.counts && told.counts[p.at]),
             !p.count ? null : t.level === 'month' ? chron.all({ ...f, home: p.at }, { title: p.title }) : chron.pictures(p.cover, { title: p.title, high: t.level === 'year' ? 210 : 180 }),
             t.level !== 'month' && p.count > p.cover.length ? el('p', {}, el('a', { href: to(p.at) }, `All ${p.count.toLocaleString()} of ${p.title}`)) : null)];
         }),
+        late ? unsure : null,
         t.shelves.map((s) => chron.knot(`Some time in ${t.level === 'decade' ? `the ${s.title}`.replace(/^the (?!\d{3}0s)/, '') : s.title}`, null, s, s === shelf ? loose : null, stories((x) => x.home === at && (x.item.when || '').replace(/^(perhaps |about )+/, '') === s.title), chron.all({ ...f, home: s.home }, { title: s.title }))));
     };
     const back = () => swap.replaceChildren(thread());
@@ -166,7 +178,7 @@ const chron = (() => {
     host.append(up(...above),
       head(title, [t.total ? many(t.total, 'item') : 'No photos yet', name ? `the chronicle of ${name}` : ''].filter(Boolean).join(' \u00B7 '), el('nav', { class: 't-steps', 'aria-label': 'Earlier and later' }, step(t.before, '\u2190 Earlier', 'ArrowLeft'), step(t.after, 'Later \u2192', 'ArrowRight'))), name ? el('p', {}, el('a', { class: 'small', href: address('time', [at]) }, 'The whole family')) : chips || '',
       t.people.length || t.places.length ? el('div', { class: 't-there' }, t.people.length ? chron.faces(t.people, (p) => `in ${many(p.here, 'item')}`) : null, t.places.length ? el('p', {}, el('span', { class: 'muted' }, 'At '), t.places.slice(0, 6).map((p, i) => [i ? ', ' : '', link(p.name, 'thing', [p.id])])) : null) : '',
-      t.total ? el('div', { class: 'row' }, chron.play(`Play ${t.level === 'decade' ? 'these years' : `this ${t.level}`}`, here), button('Make an event of these', () => chron.newEvent({ filters: here, without: [] }, t.total, { filters: here })), button('Choose photos', () => swap.replaceChildren(chron.choosing(here, { title, done: back })))) : '',
+      t.total ? el('div', { class: 'row' }, chron.play(`Play ${t.level === 'decade' ? 'these years' : `this ${t.level}`}`, here), button('Make an event of these', () => chron.newEvent({ filters: here, without: [] }, t.total, { filters: here })), button('Choose photos', () => swap.replaceChildren(chron.choosing(here, { title, done: back }))), t.level === 'day' ? null : order()) : '',
       swap, !t.total && !t.milestones.length && !t.events.length ? el('p', { class: 'empty' }, `Nothing is known from ${title.replace('The', 'the')} yet. `, link('Add something', 'add')) : '',
       t.maybe ? el('p', { class: 't-maybe' }, pill('', '~', ''), el('a', { href: to(`?${at}`) }, `${many(t.maybe, 'more item')} could be from ${title.replace('The', 'the')} too`)) : '');
     return keys((e) => { const x = { ArrowLeft: t.before, ArrowRight: t.after }[e.key]; if (x && !(e.target.closest && e.target.closest('#ruler'))) { e.preventDefault(); location.hash = to(x); } });

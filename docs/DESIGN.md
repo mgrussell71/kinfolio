@@ -22,7 +22,8 @@ Contents: 1 Where everything is. 2 How it works. 3 The pages. 4 The calls. 5 STA
 | One item, stories, faces, questions | `page-item` `page-stories` `page-faces` `page-review` `page-groups` | `items` `media` `naming` `papers` `improve` `review` |
 | Adding, drives | `page-add` `page-drives` | `importing` `drives` |
 | Settings, updates, parts | `page-settings` `update` `parts-list` | `tools`; `kinfolio/updater.py` `parts.py`, `app/parts.json` |
-| START HERE.html | `app/viewer/` | `viewer` |
+| Activity log | `page-activity` | `activity` |
+| START HERE.html, the Viewer | `app/viewer/` | `viewer` |
 
 - **Used by many pages:** `head` `up` `tabs` `nothing` `undoNotice` `undoBatch` (parts.js), `grid` `trail` `shelf` `tile` `whenText` `decade` (grid.js), `chron` (page-chronicle.js), `dotMap` (map.js), `newThing` `correctThing` `thingOne` (things.js),
   `whoDialog` (who.js: true when somebody was chosen), `chooseBar` `tagDialog` `albumDialog` `applyMany` `storyCard` `lifeLine` (many.js), `readings` (page-stories.js), and in `web/people.py` `card` `portrait` `portraits` `counted` `years`.
@@ -102,7 +103,7 @@ as in API.md. `when` is text. A date with `date_status` "suggested" is a guess: 
 
 ## 3. The pages
 
-The menu: *Look back:* **Family tree, Chronicle, Events, Places, Stories, Photos and papers.** *Look after:* **Add, Faces, Date photos** (how many have no date, or only a guessed one)**, To answer** (with a number)**, Drives.** On the right *Go to someone*
+The menu: *Look back:* **Family tree, Chronicle, Events, Places, Stories, Photos and Papers.** *Look after:* **Add, Faces, Date Photos** (how many have no date, or only a guessed one)**, To Answer** (with a number)**, Drives.** On the right *Go to someone*
 (any page, any name) and *you*. The brand, KinFolio, leads to the welcome page. Settings and Help are in the top bar. Up to 700 px wide the menu is one button with the name of the page; it opens both groups, and closes by choosing, Escape or a click beside it.
 In code, `link(name, 'thing', [id])` leads to `#place/`, `#event/` or `#album/`: `address()` makes that of it.
 A page inside another has its trail above the title: `head(up(link('Places', 'places')), ...)`. To its right first *Play it*, then what narrows or chooses, then *Correct*.
@@ -114,14 +115,14 @@ Draws at once, also while the archive opens or when it can't be opened, and with
   In an empty archive there is nobody to relate to: only the name. This page and *Start with me* put you in the tree; the dialog that only asks who changes something keeps just the name, or a later GEDCOM would double you.
 - **Later:** "Welcome back, Elena" ("Welcome, Elena" just after choosing), the three choices, *Switch person*, *Read the words again*. **Just looking:** the same without a name.
 - **After a later GEDCOM with the same person:** `who/same` finds likely doubles of you; offer *That is me too, join them*. Never joined without a yes. `person/join` keeps all tags.
-- **The words** are family content: a fact of our own kind `words` about `a-archive`, kept by `core/welcome.py`. *Edit* on the page. Two different texts after a merge: "to be settled", both shown, chosen here or in To answer. Until somebody wrote them: a neutral starter text without names, marked as one to rewrite. **The tour** is offered here; it never opens by itself.
+- **The words** are family content: a fact of our own kind `words` about `a-archive`, kept by `core/welcome.py`. *Edit* on the page. Two different texts after a merge: "to be settled", both shown, chosen here or in To Answer. Until somebody wrote them: a neutral starter text without names, marked as one to rewrite. **The tour** is offered here; it never opens by itself.
 
 ### Chronicle: `#chronicle`, `#time/<at>`
 The family's story in time. `#chronicle` shows the decades; `#time/196X`, `1978`, `1978-07`, `1978-07-14` go deeper, with a trail back up and *earlier* and *later*. Each part: its title, up to three pictures, how many, events, births, weddings and deaths, stories.
-**Shelves** hold what fits no smaller part ("summer 1978", "the 1960s"), so all adds up. "14 could be from 1978 too" leads to `?1978`; without a date leads to Date photos. **Play it all** starts the slideshow of what is shown.
+**Shelves** hold what fits no smaller part ("summer 1978", "the 1960s"), so all adds up. "14 could be from 1978 too" leads to `?1978`; without a date leads to Date Photos. **Play it all** starts the slideshow of what is shown.
 
 ### The ruler
-A strip of years along the bottom of Chronicle, Events, Date photos, Photos and papers and the slideshow. It is `const ruler` in `ruler.js`; the frame shows `#ruler` when the page has `ruler: true`, and calls `ruler.plain()` before each such page.
+A strip of years along the bottom of Chronicle, Events, Date Photos, Photos and Papers and the slideshow. It is `const ruler` in `ruler.js`; the frame shows `#ruler` when the page has `ruler: true`, and calls `ruler.plain()` before each such page.
 Its height is the style variable `--ruler` (92 px). Bars per year or decade: sure, about and guessed look different *and* are said in words. Keyboard: a slider with arrows, Page, Home and End. `at(address)` marks where the page is; `filter(filters)`
 counts only those; `shade([{first, last, soft}])` marks the clues when dating; `choose((at, last) => ...)` lets the page take a stretch, null puts it back; `narrow((first, last) => ...)` is called once when a year is pressed or a drag ends; `press(address)` chooses; `fresh()` asks again.
 At 390 px it shows decades.
@@ -130,13 +131,13 @@ At 390 px it shows decades.
 Events by time, those without a date last, narrowed by words, person or place; *New event* (`newThing('event')`). One event is a page of the chronicle: name, when, where, introduction (its `note`), who was there, its days with their photos, stories, papers,
 the event before and after, *Play it*. Correct, join and remove: `correctThing(t)` with what `thing/get` answers.
 
-### Date photos: `#dating`
+### Date Photos: `#dating`
 One stack at a time, the easiest first: photos that lie together with the same guess. The clues beside it ("Petra is in it, born in 1967"), the stretch they leave shaded on the ruler; choose on the ruler or type ("summer 1978"), untick what doesn't belong, *Date these 4*, undo, next stack. *Skip*.
 A date a person gave is never changed here. Applied with `many/apply`.
 
 ### Slideshow: `#show?f=<filters as JSON>`
 Bare, dark in both themes. Cards for years and events between the pictures, people and place beneath, stories long enough to read. Space stops, arrows, Escape goes back to where you were. No fading with reduced motion. Videos play. The ruler shows where it is; it hides with the controls.
-Every selection can be played: the Chronicle, an event, a person, an album, Photos and papers (a link `address('show', [], { f })`).
+Every selection can be played: the Chronicle, an event, a person, an album, Photos and Papers (a link `address('show', [], { f })`).
 
 ### Places: `#places`, `#place/<id>`
 The map with the places as dots sized by their photos, spots without a name yet, and the list beside it. Zoom by wheel, buttons, + and -; drag; arrows; *All*; a scale bar. Every dot is also in the list, so the map is never needed.
@@ -144,7 +145,7 @@ Behind it the outlines of coasts, countries and states, when that part is on the
 `dotMap` stays for a person's Places tab.
 
 ### Albums: `#albums`, `#album/<id>`
-A tab of Photos and papers: pictures with a name, how many, *New album*. Also albums that fill themselves. An album shows all that was put in it, also the back of a scan; other pages leave backs out.
+A tab of Photos and Papers: pictures with a name, how many, *New album*. Also albums that fill themselves. An album shows all that was put in it, also the back of a scan; other pages leave backs out.
 
 ### Family tree: `#tree`, `#tree/<person>`
 Shows the family drawn around one person: ancestors above, descendants below, partners beside, with lines. It can be dragged and zoomed (buttons, wheel, + and -), and it is as wide as the window.
@@ -169,12 +170,13 @@ Shows the family drawn around one person: ancestors above, descendants below, pa
 - **Tabs that keep the same head:** Life, Photos (`grid`), Writings (wrote and about), Stories, Places (where they were, and when), With (who is most often with them), Undated (to help date them: `many/apply`).
 - An empty life says what would fill it: name their face, tag a photo.
 
-### Photos and papers: `#find?f=<filters as JSON>&sort=`
+### Find and Photos and Papers: `#find?f=<filters as JSON>&sort=`, `#photos?f=...`
+One page with two doors. *Photos and Papers* is for browsing: no words field, the filters folded, and the albums beside it. *Find*:
 The large search field comes first, ready to type in. Under the number found, *Play it* and *Save as an album*; then, for words, **where it is written**: the passages of stories and papers with the word marked, looked up once (`find/items` gives them). The ruler shows the
 years of what was found without its own years; pressing or dragging narrows, the same years again let go. Years can be typed too: "1978", "1970-1979", "1970s". Pictures keep their own shape, in even rows (`grid({ shapes: true })`).
 Filters that combine, each a chip that can be taken off: people (together or any), role, years, place, event, album, type, words, what is missing. Counts beside the choices (`find/facets`). The items in a
 `grid` with tick boxes: *All 214*, then **Tag these**: person, place, event, date, album: the plan first ("9 have another date"), one undo. Save as an album, or as one that fills itself.
-A filter's own choices are counted without that filter, so you see what choosing another would give, and "nobody named", "no place" and so on are counted too (`missing`). **Keys 1 to 9:** a small row of nine tags; press a number to
+A filter's own choices are counted without that filter, so you see what choosing another would give, and "nobody named", "no place" and so on are counted too (`missing`). **Quick tags,** the keys 1 to 9: until somebody presses *Set up* there is one line, and the keys do nothing. Then a small row of nine tags; press a number to
 put that tag on what is ticked, or on the picture in focus; again takes it off; each press has its undo. The row says what each key does, can be clicked, and does nothing while typing. **Long lists:** jump to a year, to the end, or to a number
 (`find/marks`, `find/position`); the grid loads what is there, not all before it. Previous and next on an item go on past what was loaded.
 **Play it:** a link to the slideshow with these filters, `address('show', [], { f: JSON.stringify(filters) })`; the same on an album.
@@ -193,18 +195,21 @@ Second part: **Is this Ida?** The suggested faces of one person beside a sure on
 ### Stories: `#stories`, `#stories/<person>`
 Stories, letters and other writings to read, as pages of a book: the words large, the photo beside it, who wrote it and who it is about. Narrow by person or words.
 
-### To answer: `#review`, `#review/<kind>`, `#groups`, `#groups/<key>`
+### To Answer: `#review`, `#review/<kind>`, `#groups`, `#groups/<key>`
 Cards with numbers: faces to name, dates, titles, places, texts that are drafts, "to be settled", family tree matches, and **offered groups** (same folder, day, place, faces, look-alikes, likely event).
 Rows with the picture, the suggestion, why and how sure; everything that is surest is ticked; *Yes to the 18 ticked*, *No*. To be settled: the answers side by side, with who said it. Every bulk answer has an undo.
 A group: its items ticked, untick what doesn't belong, then event, place, people, date.
 
 ### Add: `#add`
-*Choose a folder*, what is in it, **Import**. Progress with time left, Stop, and go on later (`status.unfinished`). A short report: added, already there, problems with why. Then what to do next, as cards:
-"12 people to name", "3 groups offered", "a family tree was found: bring it in?" (with what it changes). Earlier imports below.
+*Choose a folder*, what is in it, **Import**. Progress with time left, Stop, and go on later (`status.unfinished`). A short report: added, already there, problems with why. What will be left out is listed beforehand, with why. An import has no name to type: it is called by its day and number of files. Folder names are only clues; `clues.says_nothing` knows those that are none, such as DCIM.
+**Still to do** (`import/todo`): for the last imports, faces, dates, events and look-alikes, counted from what is known now. Below it cards for the whole archive, family trees ("bring it in?", with what it changes), and earlier imports.
 
 ### Drives: `#drives`
 Each copy as a card: name, who has it, where, last check, last merge, "this one". **Make a copy, Merge, Check, Repair:** each says beforehand what will happen, runs as a job, and ends with a short
-report that names what couldn't be done. "If found, please return to". START HERE.html: when it was written, write it again.
+report that names what couldn't be done. "If found, please return to". The start page and the Viewer: when they were written, open them, write them again.
+
+### Activity log: `#activity?who=&kind=&from=&to=`
+Every action that was ever done, the newest first, a year at a time; each line opens. Read from the facts, never shortened. The technical log (`logs/`, `kinfolio/logs.py`) is below it: packed at 1 MB, the last ten kept.
 
 ### Settings: `#settings`, `#settings/parts`
 You; AI tools (ready, or "not on this drive", with its one-page guide, compare); updates; appearance. **Updates:** KinFolio, and below it (`#parts`, `parts-list.js`) every part from outside: what it is for, version here, version KinFolio was tested with, a mark and a word;
@@ -243,9 +248,11 @@ An answer of `{}` below means `{"ok": true}`.
 
 | Call | Asks | Answers |
 |---|---|---|
-| `import/look` | `folder` | `{"folder", "name", "files": 64, "bytes", "by_type": {"photo": 54}, "trees": 1, "other": 3, "more": false, "kinfolio": false}`. `other`: files KinFolio can't add. `kinfolio`: the folder is another KinFolio, so offer to merge instead. It looks for at most two seconds; `more`: there is more than it counted |
+| `import/look` | `folder` | `{"folder", "name", "files": 64, "bytes", "by_type": {"photo": 54}, "trees": 1, "other": 3, "left": [{"name", "why"}], "more": false, "kinfolio": false}`. `other`: files KinFolio can't add; `left`: the first 300 of them, and why. `kinfolio`: the folder is another KinFolio, so offer to merge instead. It looks for at most two seconds; `more`: there is more than it counted |
 | `import/start` | `folder`, `name` | job, kind `import`. Result: that of `importer.add_folder` (API.md). Faces, places, look-alikes and text follow as a second job, kind `follow`, so that browsing can start; then always `viewer/write`. The result also has `follow`: the ID of that second job. After Stop only look-alikes and places follow; faces and text wait until the import went on or was forgotten |
 | `import/forget` | | `{}`: don't go on with the unfinished one. What was added stays, and a `follow` job looks at it |
+| `import/todo` | | `{"imports": [{"id", "at", "added", "left": {"faces", "dates", "events", "alike"}}]}`: the last three imports with something left to do, counted from what is known now |
+| `import/done` | `import`, `what` | `{}`: take it off that list |
 | `import/list` | | `{"imports": [{"id": "m-...", "name", "by", "at", "files", "added", "known", "left", "by_type"}]}`, newest first. `files`, `known` and `left` are null while an import isn't finished; `added` and `by_type` are counted from the items |
 
 ### Papers: `papers.py`
@@ -382,14 +389,15 @@ so for the family of Ida use the heading (parents, children) as well.
 |---|---|---|
 | `thing/list` | `kind`: place, event, group; `words`, `sort`: name, count, date (events: date, the others: name), `limit`, `offset` | `{"things": [{"id", "name", "count", "when", "date", "also", "lat", "lon", "radius", "rule", "cover": row or null}], "total"}`. Each also has `first`, `last` (years of its items) and `note` |
 | `thing/get` | `id` | `{"id", "kind", "name", "also", "note", "date": answer, "position": {"lat", "lon", "radius"} or null, "place": {"id", "name"} or null, "rule", "count", "years": [{"year", "count"}], "people": [card + {"here": 5}], "events": [{"id", "name", "when"}]}`. Also `undated`, and `answers`: {name, note, date, place, position, rule} as answers, with who said it. `events` of a place: held there, or with the same items |
-| `thing/new` | `kind`, `name`, `date`, `place`, `lat`, `lon`, `radius`, `note`, `rule` | `{"id", "batch"}`, with `job` after a position (see places/suggest) |
-| `thing/say` | `id`, `kind`: name, note, date, place, position (`{"lat", "lon", "radius"}`), rule; `value` | `{"answer"}`. After a position: `places.suggest`, see there; then `job` is in the answer. `replace` as in item/say |
+| `thing/new` | `kind`, `name`, `date`, `place`, `lat`, `lon`, `radius`, `address`, `note`, `rule` | `{"id", "batch"}`, with `job` after a position (see places/suggest) |
+| `thing/say` | `id`, `kind`: name, note, address, date, place, position (`{"lat", "lon", "radius"}`), rule; `value` | `{"answer"}`. After a position: `places.suggest`, see there; then `job` is in the answer. `replace` as in item/say |
 | `thing/also` | `id`, `name`, `no` | `{"also"}` |
 | `thing/join` | `extra`, `keep` | `{"batch"}` |
 | `thing/remove` | `id` | `{}` |
 | `thing/back` | `id` | `{}` |
 | `places/unnamed` | | `{"spots": [{"lat", "lon", "radius", "count", "items": [up to 12 IDs], "near": [{"id", "name", "metres"}]}]}`. Also `total`; `limit` 60, `offset` |
 | `places/suggest` | | `{"suggested": 4}`. With more than 1,000 items that have a position it is a job: `{"suggested": null, "job": "j7"}`; otherwise `job` is null |
+| `places/lookup` | `address` | `{"found": [{"address", "lat", "lon"}], "credit"}`. Asks the US Census Bureau, over the internet, with only the address. Only when somebody presses the button |
 
 ### Many at once: `many.py`
 
@@ -407,7 +415,7 @@ A **choice** of items is `items`: `[sha]`, or `filters` with `without`: `[sha]` 
 | `many/redo` | `batch` | as `many/undo` |
 | `many/recent` | | `{"changes": [{"batch", "label", "by", "at", "count", "undone"}]}` |
 
-### To answer: `review.py`
+### To Answer: `review.py`
 
 | Call | Asks | Answers |
 |---|---|---|
@@ -432,7 +440,7 @@ A **choice** of items is `items`: `[sha]`, or `filters` with `without`: `[sha]` 
 
 | Call | Asks | Answers |
 |---|---|---|
-| `time/page` | `at` (""), `filters` | `{"at": "1959", "level": "all", "decade", "year", "month" or "day", "title", "total", "undated", "maybe", "up", "before", "after", "parts": [{"at", "title", "count", "sure", "about", "guess", "cover": [row, up to 3], "events": [ids], "milestones": 1}], "shelves": [{"home", "title", "count", "about", "guess", "cover"}], "events": [event], "milestones": [milestone]}`. `count` = `sure` + `about` + `guess`. The parts and shelves add up to `total` (with `undated` at "") |
+| `time/page` | `at` (""), `filters`, `newest`: the latest first | `{"at": "1959", "level": "all", "decade", "year", "month" or "day", "title", "total", "undated", "maybe", "up", "before", "after", "parts": [{"at", "title", "count", "sure", "about", "guess", "cover": [row, up to 3], "events": [ids], "milestones": 1}], "shelves": [{"home", "title", "count", "about", "guess", "cover"}], "events": [event], "milestones": [milestone]}`. `count` = `sure` + `about` + `guess`. The parts and shelves add up to `total` (with `undated` at "") |
 | `time/ruler` | `filters` | `{"total", "undated", "wide", "decades": [[1960, 5]], "years": [[year, sure, about, guess]], "first", "last", "born"}` |
 | `time/stories` | `filters` (with `home`), `limit`, `offset`, or `each` | `{"stories": [as in person/stories, with "home"], "total"}`, by time. `total` counts items with a story. `each`: so many items of each part of that page, and `counts`: how many each part has |
 | `time/read` | `text`, or `first` and `last` (days as numbers) | `{"date": "1978-22", "when": "summer 1978", "first", "last", "home"}`: what somebody typed, or chose on the ruler, or a sentence that helps |
@@ -455,7 +463,7 @@ A page below the whole also has `people` (cards with `here`) and `places` (`{"id
 |---|---|---|
 | `show/slides` | `filters` or `items`, `limit` (100), `offset`, or `from` (an item) or `year` in its place | `{"total", "offset", "slides": [{"card": "year", "title", "text"} or {"card": "event", "id", "title", "when", "text"} or {"row": row, "people": [names], "place": name or null, "stories": [{"text", "by"}]}]}`. `total` and `offset` count items. Backs of scans, halves of a pair and papers are left out. Each slide has its `home`; `broken`: only the small picture can be shown |
 
-### Date photos: `dating.py`
+### Date Photos: `dating.py`
 
 | Call | Asks | Answers |
 |---|---|---|
@@ -471,11 +479,12 @@ A page below the whole also has `people` (cards with `here`) and `places` (`{"id
 `GET /m/<media>/outlines/<level>` is one level from `tools/outlines/<level>.json`: `{"level", "credit", "fill": the lines are closed areas, "lines": [[lon, lat, lon, lat, ...]]}`, numbers in thousandths of a degree. `kinfolio/outlines.py` has `make(source: Path, target: Path) -> None`, standard library only:
 it turns the unpacked Natural Earth files into this folder. The installer (`parts.py`) calls it when `parts.json` says `"make": "outlines"`.
 
-### The keys 1 to 9: `rack.py`
+### Quick tags: `rack.py`
 
 | Call | Asks | Answers |
 |---|---|---|
-| `rack/list` | | `{"rack": [nine of null or {"label", "change"}]}`; `change` as in many/apply. In `local/settings.json`, under `rack`. A person, place or event that is gone gives null |
+| `rack/list` | | `{"rack": [nine of null or {"label", "change"}], "ready"}`; `ready`: somebody has set them up, until then the keys do nothing; `change` as in many/apply. In `local/settings.json`, under `rack`. A person, place or event that is gone gives null |
+| `rack/start` | | the same as `rack/list`. The first time it fills them in: what was tagged last, then what most photos have |
 | `rack/set` | `number` 1 to 9, `change` or null | the same |
 | `rack/has` | `items` (at most 500) | `{"has": {sha: [1, 4]}}`: which have the tag of which key; one without any is left out |
 
@@ -499,16 +508,23 @@ Answered without `web/`, `core/`, `lib/` and `tools/`. `app/parts.json` is the l
 | `parts/get` | `names` | `{"work"}`: begins, after the page showed size and source. Refused with a sentence for a part that isn't `checked` |
 | `parts/stop` | | `{}` |
 | `parts/keep` | – | `{"work"}`: checks the original files in `tools/originals`, and fetches those that are missing or damaged |
+| `activity/list` | `who`, `kind`, `from`, `to` (dates), `year`, `offset` | `{"total", "years": [{"year", "count"}], "year", "actions": [{"key", "at", "by", "kind", "what", "count", "about", "batch", "undone"}], "more", "who": [names], "kinds": [{"kind", "name"}], "size"}`. One year at a time, the newest without `year`. `batch`: it can be undone |
+| `activity/open` | `key`, `offset` | `{"facts": [{"about", "name", "what", "value", "no"}], "more"}`: what one action did |
+| `log/state` | | `{"size", "older", "older_size"}`: the technical log |
+| `log/read` | | `{"text"}`: the end of it |
+| `log/clear` | | `{}` |
+| `viewer/open` | `page`: start, viewer | `{}`: that page opens in a new window of the default browser |
 | `parts/back` | `name` | `{}`: the version before again, after a restart. When a new one still waits for the restart: that one is forgotten |
 
 ## 5. START HERE.html
 
-For any computer, without KinFolio and without a server. It only reads. `web/viewer.py` writes the data and copies the page, which is in `app/viewer/`: `start.html`, `viewer.js`, `viewer.css`.
+The first page of a drive, for any computer, without KinFolio and without a server: what this is, and how to open the Viewer or the app on this kind of computer. The Viewer only reads. `web/viewer.py` writes the data and copies the pages from `app/viewer/`. Its `Keeper` does that again by itself when nothing has changed for five minutes, or after an update.
 
 `viewer/write` puts in the root (`k.data`), with `safe.write`, `about.js` last:
 
 ```
-START HERE.html            app/viewer/start.html
+START HERE.html            app/viewer/start.html, start.js
+KinFolio Viewer.html       app/viewer/view.html
 viewer/                    viewer.js, viewer.css, and app/ui/palettes.css
 viewer/data/about.js  people.js  family.js  things.js  items-0000.js ...  text-0000.js ...  of/<ID>.js
 viewer/small/d6/<sha>.jpg  the small pictures (copied from the cache, only the new ones; a photo with a viewing copy uses that)
@@ -546,10 +562,10 @@ KF.of("p-...", {"in": [0, 4, 17], "wrote": [], "about": []});   // a person's it
 | What | Page | Calls |
 |---|---|---|
 | Chronicle, events, ruler | Chronicle, Events | `time/*`, `event/*` |
-| Date photos from clues | Date photos | `dating/*`, `many/apply` |
+| Date Photos from clues | Date Photos | `dating/*`, `many/apply` |
 | Slideshow | Slideshow | `show/slides` |
 | Map and outlines | Places | `places/map`, `/outlines/` |
-| Filters with counts, keys 1 to 9, jumping | Photos and papers | `find/*`, `rack/*` |
+| Filters with counts, Quick tags, jumping | Find, Photos and Papers | `find/*`, `rack/*` |
 | Albums on their own | Albums | `thing/*` |
 | Author's words, who are you, adding yourself | Welcome | `welcome/*`, `who/*` |
 | Outside code, starting without it | Settings, the strip | `parts/*` |

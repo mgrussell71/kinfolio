@@ -3,7 +3,7 @@
 (() => {
   let arrived = false;      // chosen a moment ago: that is no coming back
   const way = (name, title, about) => el('a', { class: 'way', href: address(name) }, el('h3', {}, title), el('p', {}, about));
-  const ways = () => el('div', { class: 'ways' }, way('tree', 'Family tree', 'Start from a person, and see their life.'), way('chronicle', 'Chronicle', 'Start from a year, and read what happened.'), way('add', 'Add to the archive', 'Photos, videos, papers, or a family tree file.'));
+  const ways = () => el('div', { class: 'ways' }, way('tree', 'Family Tree', 'Start from a person, and see their life.'), way('chronicle', 'Chronicle', 'Start from a year, and read what happened.'), way('add', 'Add to the archive', 'Photos, videos, papers, or a family tree file.'));
   const prose = (t) => el('div', { class: 'w-words' }, t.split(/\n\s*\n/).map((p) => el('p', {}, p.split('\n').flatMap((l, i) => (i ? [el('br'), l] : [l])))));
   const signed = (a) => el('p', { class: 'muted small' }, [a.by, day(a.at)].filter(Boolean).join(', '));
 

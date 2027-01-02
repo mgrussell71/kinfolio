@@ -48,7 +48,7 @@
         if (said) { await ask('thing/say', { id, kind: 'note', value: said, replace: true }); live.look(); after(); }
       }, 'small')),
       x.people.length ? el('section', { class: 'plain t-who' }, el('h2', {}, 'Who was there'), el('div', { class: 'kinFaces' }, x.people.slice(0, 16).map((p) => el('a', { class: 'kinFace', href: address('person', [p.id]) }, face(p), el('span', { class: 'name' }, p.name), el('span', { class: 'muted small' }, yours(p) || many(p.here, 'photo')))), x.people.length > 16 ? el('span', { class: 'muted' }, `and ${many(x.people.length - 16, 'more', 'more')}`) : null)) : '',
-      swap, e.count ? '' : nothing('No photos yet. Tick them in Photos and papers, press "Tag these" and give this event.', link('Find its photos', 'find', [], year ? { f: JSON.stringify({ years: [+year, +year] }) } : null, 'go')),
+      swap, e.count ? '' : nothing('No photos yet. Tick them in Photos and Papers, press "Tag these" and give this event.', link('Find its photos', 'find', [], year ? { f: JSON.stringify({ years: [+year, +year] }) } : null, 'go')),
       x.stories.some((s) => !known.includes(s.day)) ? el('div', {}, x.stories.filter((s) => !known.includes(s.day)).map((s) => chron.story(s, 700))) : '',
       x.papers.length ? el('section', { class: 'plain' }, el('h2', {}, 'Letters and papers'), chron.pictures(x.papers, { title: e.name, high: 170 })) : '');
     if (e.first && e.last - e.first < 20000) {      // the same days, without an event

@@ -375,7 +375,7 @@ def new_person(ask) -> tuple[str, list[dict]]:
 
 def newcomer(k, ask) -> tuple[str, list[dict]]:
     """A new person with their place: `as` child, parent, partner or sibling, `to` whom, `how` or `tie` (married, partners); or `outside`: a friend or neighbour, no family.
-    Without any of these they wait under "To answer"."""
+    Without any of these they wait under "To Answer"."""
     person, picks = new_person(ask)
     if ask.get("as"):
         to = subject(k, ask.need("to"), "person")

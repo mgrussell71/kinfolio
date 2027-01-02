@@ -252,7 +252,7 @@ def _entities(a, conditions: str, values) -> list[dict]:
         d = json.loads(data)
         found.append({"id": id_, "name": name, "date": date, "when": edtf.words(date, ""), "count": count, "settle": settle,
                       "also": [k[5:] for k in d if k.startswith("also:")], "lat": lat, "lon": lon, "radius": radius,
-                      **{k: d[k]["value"] for k in ("born", "died", "sex", "family_name", "born_place", "died_place", "note", "place", "rule") if k in d}})
+                      **{k: d[k]["value"] for k in ("born", "died", "sex", "family_name", "born_place", "died_place", "note", "place", "rule", "address") if k in d}})
     return found
 
 

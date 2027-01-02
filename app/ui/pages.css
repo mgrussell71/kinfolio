@@ -87,3 +87,7 @@
 .yearLine { display: flex; align-items: flex-end; gap: 3px; margin: 14px 0; overflow-x: auto; padding: 4px; } .yearLine a { display: grid; justify-items: center; align-content: end; gap: 3px; padding: 3px 7px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: var(--small); } .yearLine a:hover { background: var(--hover); } .yearLine a[aria-current] { background: var(--change-soft); color: var(--change); font-weight: 700; } .yearLine i { width: 22px; background: var(--change); border-radius: 3px 3px 0 0; }
 @container detail (max-width: 620px) { .askRows > li { gap: 8px; } .yesNo { flex-direction: column; } .askPic, .askPic img { width: 76px; } .askPic img { height: 57px; } }
 @media (max-width: 520px) { dialog .f { grid-template-columns: minmax(0, 1fr); gap: 3px; } dialog .f input[type=text], dialog .f input[type=search], dialog .f .picker { width: 100%; } }
+
+/* The activity log */
+.a-year > summary { cursor: pointer; margin: 18px 0 4px; } .a-year > summary h2 { display: inline; } .a-line details { border: 0; margin: 0; padding: 0; } .a-line summary { cursor: pointer; } .a-line { align-items: flex-start; } .a-in { margin: 8px 0 4px; padding-left: 24px; } .a-in li { margin: 3px 0; overflow-wrap: anywhere; }
+.a-log { max-height: 60vh; overflow: auto; font: var(--small)/1.4 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; } .a-by { flex-wrap: wrap; }

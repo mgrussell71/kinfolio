@@ -62,7 +62,7 @@ function faceDialog(i, f) {
   let light = () => {};
 
   page('item', {
-    title: 'One item', place: 'find',
+    title: 'One item', place: 'photos',
     async draw(host, mine) {
       await live.ready();
       const sha = mine.parts[0], way = trail.now, listed = !!(way && way.filters && way.shas.includes(sha)); let i, spot = null;
@@ -81,7 +81,7 @@ function faceDialog(i, f) {
         history.replaceState(null, '', address('item', [next])); readRoute(true);
       };
       if (at >= 0) trail.note({ at: sha });
-      const bar = el('div', { class: 'itemBar' }, at >= 0 ? el('a', { href: way.back, class: 'small' }, `\u2190 ${way.title || 'Back to the list'}`) : link('\u2190 Photos and papers', 'find', [], null, 'small'), el('span', { class: 'gap' }),
+      const bar = el('div', { class: 'itemBar' }, at >= 0 ? el('a', { href: way.back, class: 'small' }, `\u2190 ${way.title || 'Back to the list'}`) : link('\u2190 Photos and Papers', 'photos', [], null, 'small'), el('span', { class: 'gap' }),
         at >= 0 ? [el('span', { class: 'muted small' }, inList ? `${(spot.position + 1).toLocaleString()} of ${spot.total.toLocaleString()}` : `${(at + 1).toLocaleString()} of ${way.shas.length.toLocaleString()}`), button('\u2039 Previous', () => step(-1), 'small', { disabled: !before }), button('Next \u203A', () => step(1), 'small', { disabled: !after })] : null);
 
       // ---- the picture, video or paper
@@ -154,7 +154,7 @@ function faceDialog(i, f) {
       function file() {
         const size = (b) => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`), where = el('div', {});
         const d = el('details', { ontoggle: async () => { if (!d.open || where.childElementCount) return; try { const f = await ask('item/file', { sha }); where.append(el('p', { class: 'path' }, f.path || 'Not on this drive'), f.also && f.also.length > 1 ? el('p', { class: 'hint' }, `Also seen as ${f.also.slice(0, 6).join(', ')}`) : null, el('div', { class: 'row tight' }, f.exists ? button('Show it in File Explorer', async () => ask('item/show-file', { sha }), 'small') : null, i.there ? el('a', { class: 'small', href: pic.original(i), download: '' }, 'Save a copy') : null)); } catch (e) { where.append(el('p', { class: 'error' }, e.message)); } } },
-          el('summary', {}, 'The file'), el('dl', { class: 'pairs' }, [['Name', i.name], ['From the folder', i.folder], ['Size', [size(i.size || 0), i.width ? `${i.width} \u00D7 ${i.height}` : '', i.seconds ? clockText(i.seconds) : '', i.pages > 1 ? many(i.pages, 'page') : ''].filter(Boolean).join(', ')], ['Camera', i.camera], ['Position', i.lat != null ? `${i.lat.toFixed(4)}, ${i.lon.toFixed(4)}` : ''], ['Added', day(i.added)]].filter(([, v]) => v).map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])), where);
+          el('summary', {}, 'The file'), el('dl', { class: 'pairs' }, [['Name', i.name], ['Where it came from', i.folder], ['Size', [size(i.size || 0), i.width ? `${i.width} \u00D7 ${i.height}` : '', i.seconds ? clockText(i.seconds) : '', i.pages > 1 ? many(i.pages, 'page') : ''].filter(Boolean).join(', ')], ['Camera', i.camera], ['Position', i.lat != null ? `${i.lat.toFixed(4)}, ${i.lon.toFixed(4)}` : ''], ['Added', day(i.added)]].filter(([, v]) => v).map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])), where);
         return d;
       }
       function past() {
@@ -235,8 +235,8 @@ function faceDialog(i, f) {
         below.append(...[part(i.pair_is === 'back' ? 'The back of it' : i.pair_is === 'front' ? 'The front of it' : i.pair_is === 'live' ? 'The few seconds around it' : 'The photo it belongs to', n.pair ? [n.pair] : []), part('Taken around the same time', n.around), part('Look-alikes', n.alike, el('p', { class: 'hint' }, 'Nearly the same picture. All of them are kept.')), part('The same scene, it seems', n.similar)].flat().filter(Boolean));
       }
 
-      // Sorting one by one, large: the keys 1 to 9 work here too, for who came from Photos and papers
-      const rack = way && at >= 0 && /^#find/.test(way.back) ? rackBar({ item: () => sha, after: () => (mine.gone ? null : refresh()) }) : null; if (rack) off.push(rack.off);
+      // Sorting one by one, large: the keys 1 to 9 work here too, for who came from Photos and Papers
+      const rack = way && at >= 0 && /^#(find|photos)/.test(way.back) ? rackBar({ item: () => sha, after: () => (mine.gone ? null : refresh()) }) : null; if (rack) off.push(rack.off);
       host.append(bar, rack ? rack.node : '', el('div', { class: `one ${paperish ? 'paperOne' : ''}` }, el('div', { class: 'seen' }, show, people, better, below), info));
       drawPeople(); drawInfo(); drawBetter();
       if (mine.query.tell) { const area = info.querySelector('.tell textarea'); area.scrollIntoView({ block: 'center' }); area.focus({ preventScroll: true }); }

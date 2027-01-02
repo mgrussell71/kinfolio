@@ -1,4 +1,4 @@
-"""START HERE.html: quick, without the program, and with what the family wrote. (The app's own tests try it further, through its calls.)"""
+"""KinFolio Viewer.html: quick, without the program, and with what the family wrote. (The app's own tests try it further, through its calls.)"""
 import json
 import os
 import shutil
@@ -113,7 +113,7 @@ with Archive.open(sys.argv[1]) as a:
         if not edge():
             return
         with Browser() as b:
-            b.open((a.root / "START HERE.html").as_uri())
+            b.open((a.root / viewer.VIEWER).as_uri())
             b.wait("document.querySelector('.words')")
             text = b.js("document.querySelector('main').innerText")
             self.assertTrue("Our <b>words</b>." in text and "Others." in text and "More than one person" in text, text)

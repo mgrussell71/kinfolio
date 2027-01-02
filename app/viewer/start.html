@@ -2,33 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>KinFolio: a family's photos, papers and stories</title>
+<title>Start here - KinFolio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="viewer/palettes.css">
 <link rel="stylesheet" href="viewer/viewer.css">
 </head>
 <body>
-<a class="skipTo" href="#main">To the page</a>
-<header id="top">
-  <a class="brand" href="#tree">KinFolio</a>
-  <nav id="places" aria-label="Where to look"></nav>
-  <form id="search" role="search"><input id="words" type="search" aria-label="Search by name or word" placeholder="Search by name or word"><button type="submit">Search</button></form>
-</header>
-<main id="main" tabindex="-1">
-  <noscript>
-    <h1>A family&rsquo;s photos, papers and stories</h1>
-    <p>This page needs JavaScript, and it is turned off here. Another browser on this computer may show it. You don&rsquo;t need it to see the photos:</p>
-    <ul>
-      <li>Everything is in the folder <b>archive</b>, beside this page, in the folder <b>originals</b>: a folder for each year, and in it the folders that the family made.</li>
-      <li>To find a photo in Windows: open <b>archive</b>, then <b>originals</b> in File Explorer, and type a part of its name in the search box at the top right.</li>
-      <li>The files are just as they were added. Each name has a few extra letters at the end, after a <b>~</b>.</li>
-      <li>On a Windows PC, <b>Start.cmd</b> opens the whole KinFolio program.</li>
-    </ul>
-  </noscript>
-  <p id="wait" role="status"></p>
+<header id="top"><span class="brand">KinFolio</span></header>
+<main id="main" class="start">
+  <h1>A family&rsquo;s photos, papers and stories</h1>
+  <p id="inside" class="muted"></p>
+  <section id="words" class="hidden"></section>
+
+  <h2>Two ways to open it</h2>
+  <p id="best" role="status">On a Windows PC, use KinFolio. On every other computer, use the Viewer.</p>
+  <div class="ways">
+    <section id="app">
+      <h3>KinFolio</h3>
+      <p>Everything: look around, add photos, name faces, tell stories, make copies. For PCs with Windows 10 or 11. Nothing to install.</p>
+      <ol>
+        <li>Go back to the folder where you opened this page.</li>
+        <li>Double-click <b>Start.cmd</b>. Windows may show it as <b>Start</b>.</li>
+      </ol>
+      <svg viewBox="0 0 300 120" role="img" aria-label="The folder, with the file Start marked">
+        <rect class="sheet" x="1" y="1" width="290" height="118" rx="8"/><path class="line" d="M1 24h290"/><circle class="dot" cx="14" cy="13" r="3"/><circle class="dot" cx="25" cy="13" r="3"/><circle class="dot" cx="36" cy="13" r="3"/>
+        <rect class="mark" x="10" y="31" width="176" height="24" rx="5"/><rect class="icon" x="18" y="36" width="14" height="14" rx="3"/><text x="40" y="48" class="this">Start</text>
+        <rect class="page" x="18" y="62" width="14" height="14" rx="2"/><text x="40" y="74">KinFolio Viewer</text>
+        <rect class="page" x="18" y="86" width="14" height="14" rx="2"/><text x="40" y="98">START HERE</text>
+        <path class="hand" d="M150 42l0 20 5-5 4 9 4-2-4-8 7 0z"/>
+      </svg>
+      <p class="muted">A web page can&rsquo;t start a program, so there is no button for it here.</p>
+    </section>
+    <section id="viewer">
+      <h3>KinFolio Viewer</h3>
+      <p>To look only: the family tree, the lives, the photos and the stories. For any computer with a browser. Nothing can be changed or broken.</p>
+      <p><a class="go" href="KinFolio%20Viewer.html">Open the Viewer</a></p>
+    </section>
+  </div>
+
+  <h2>If something doesn&rsquo;t work</h2>
+  <ul class="plain">
+    <li>The photos, films and papers are ordinary files. They are in the folder <b>archive</b>, beside this page, in the folder <b>originals</b>: a folder for each year. Any computer can open and copy them.</li>
+    <li>What is known about them is in <b>archive</b> too, as plain text. Its form is in <b>FORMAT.md</b>, in that folder.</li>
+  </ul>
+  <section id="found" class="hidden"><h2>If found, please return to</h2><p></p></section>
+
+  <h2>To read</h2>
+  <ul class="plain">
+    <li><a href="docs/GUIDE.md">The guide</a>: how to use KinFolio, and what each folder is for</li>
+    <li><a href="docs/FORMAT.md">How the archive is kept</a>, and <a href="docs/DESIGN.md">how the program is made</a>: for whoever builds on it, such as a version for Mac or Linux</li>
+  </ul>
 </main>
-<footer id="foot"></footer>
-<script src="viewer/viewer.js"></script>
+<script src="viewer/start.js"></script>
+<script src="viewer/data/about.js"></script>
 </body>
 </html>

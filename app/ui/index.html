@@ -31,20 +31,21 @@
     <button id="menuButton" aria-expanded="false" aria-controls="places"><span aria-hidden="true">&#9776;</span> <span class="skip">Menu: </span><span id="menuName"></span></button>
     <nav id="places" aria-label="KinFolio">
       <div class="group" role="group" aria-labelledby="lookBack">
-        <span class="groupName" id="lookBack">Look back</span>
-        <a class="place" href="#tree">Family tree</a>
+        <span class="groupName" id="lookBack">Look Back</span>
+        <a class="place" href="#tree">Family Tree</a>
         <a class="place" href="#chronicle">Chronicle</a>
         <a class="place" href="#events">Events</a>
         <a class="place" href="#places">Places</a>
         <a class="place" href="#stories">Stories</a>
-        <a class="place" href="#find">Photos and papers</a>
+        <a class="place" href="#photos">Photos and Papers</a>
+        <a class="place" href="#find">Find</a>
       </div>
       <div class="group" role="group" aria-labelledby="lookAfter">
-        <span class="groupName" id="lookAfter">Look after</span>
+        <span class="groupName" id="lookAfter">Look After</span>
         <a class="place" href="#add">Add</a>
         <a class="place" href="#faces">Faces</a>
-        <a class="place" href="#dating">Date photos<span class="n" id="toDate"></span></a>
-        <a class="place" href="#review">To answer<span class="n" id="toAnswer"></span></a>
+        <a class="place" href="#dating">Date Photos<span class="n" id="toDate"></span></a>
+        <a class="place" href="#review">To Answer<span class="n" id="toAnswer"></span></a>
         <a class="place" href="#drives">Drives</a>
       </div>
     </nav>
@@ -55,11 +56,11 @@
     <div id="page"></div>
     <div class="pane hidden" id="p-settings">
       <div class="head"><div class="t"><h1>Settings</h1><p class="muted">Changes are saved as you make them.</p></div></div>
+      <section id="updatesBox"><h2>Updates</h2><div id="updates"></div></section>
       <section id="youBox"><h2>You</h2><div id="you"></div></section>
-      <section id="toolsBox"><h2>AI tools on this drive</h2><div id="aiTools"></div></section>
-      <section id="recentBox"><h2>Last changes</h2><div id="recent"></div></section>
-      <section id="updatesBox"><h2>Updates</h2><div id="updates"></div><div id="parts"></div></section>
       <section id="looksBox"><h2>Appearance</h2><div id="looks"></div></section>
+      <section id="partsBox"><h2>Software on this drive</h2><div id="parts"></div></section>
+      <section id="recentBox"><h2>Recent changes you can undo</h2><div id="recent"></div><p><a href="#activity">See the full activity log</a></p></section>
     </div>
   </main>
   <div id="ruler" class="hidden" role="group" aria-label="The ruler of years"></div>
@@ -102,6 +103,7 @@
 <script src="page-add.js"></script>
 <script src="page-drives.js"></script>
 <script src="page-settings.js"></script>
+<script src="page-activity.js"></script>
 <script src="update.js"></script>
 <script src="parts-list.js"></script>
 <script src="tour.js"></script>

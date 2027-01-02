@@ -45,6 +45,16 @@ def in_text(name: str) -> tuple[str, float] | None:
     return None
 
 
+_NOTHING = re.compile(r"""(?:dcim|misc|temp|tmp|test|stuff|various|others?|untitled|unsorted|sorted|to\ sort|old|new|copy|backup|backups|export|exports|import|imports|upload|uploads|download|downloads|desktop|documents?|files?|folder|new\ folder|data|media
+    |photos?|pictures?|pics?|images?|img|videos?|movies|scans?|scanned|slides?|prints?|camera|camera\ roll|camera\ uploads|phone|iphone|ipad|android|screenshots|whatsapp\ images|mobile|drive\ [a-z]|sd\ card|usb|no\ name|added\ one\ by\ one
+    |\d{3}[a-z_]{2,5})(?:[\ _-]*\(?\d{1,3}\)?)?(?:\ -\ copy)?|[a-z]?\d{1,3}|\W*""", re.I | re.X)
+
+
+def says_nothing(folder: str) -> bool:
+    """Whether the last name in a folder path is no clue to what is in it, such as DCIM, New folder (2) or Scans 2."""
+    return bool(_NOTHING.fullmatch(folder.replace("\\", "/").rstrip("/").split("/")[-1].strip()))
+
+
 def dates(meta: dict, name: str, folder: str) -> list[dict]:
     """Every usable date clue, the best first: [{value, tool, sure, note}]."""
     found = []

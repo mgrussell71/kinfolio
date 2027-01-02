@@ -19,6 +19,7 @@ import importlib
 import json
 import os
 import threading
+import time
 import traceback
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -32,7 +33,7 @@ from kinfolio.core.outside import ToolProblem
 
 MODULES = ("basics", "importing", "media", "papers", "improve", "drives", "viewer", "relatives", "people", "naming", "items", "find", "things", "many", "review", "tools",
            "timeline", "events", "slides", "dating",
-           "placemap", "rack",
+           "placemap", "rack", "activity",
            "welcome")
 CALLS: dict[str, tuple] = {}
 FILES: dict[str, object] = {}
@@ -172,19 +173,23 @@ class Jobs:
         self.numbers, self.lock, self.wake = count(1), threading.RLock(), threading.Event()
         threading.Thread(target=self._work, daemon=True, name="kinfolio jobs").start()
 
-    def add(self, name: str, work, /, *arguments, doing: str = "", kind: str = "", page: str = "", once: bool = False, **named) -> dict:
+    def add(self, name: str, work, /, *arguments, doing: str = "", kind: str = "", page: str = "", once: bool = False, quiet: bool = False, **named) -> dict:
         """Runs work(job, *arguments, **named). Answers {"job": id}, which the page follows.
         doing: "adding photos", for "KinFolio is still adding photos". page: where the result is shown, "#add".
-        once: when one of this kind is already waiting, that one will do."""
+        once: when one of this kind is already waiting, that one will do.
+        quiet: nobody asked for it. It isn't shown, KinFolio can close while it runs, and it stops for any other work."""
         with self.lock:
+            if not quiet:
+                self.stop_quiet(0)
             if once and (same := next((j for j in self.waiting if j["kind"] == kind), None)):
                 return {"job": same["id"]}
             job = Job(name)
             job.state = "waiting"
-            entry = {"id": f"j{next(self.numbers)}", "kind": kind, "page": page, "job": job, "doing": doing or "working", "do": (work, arguments, named)}
+            entry = {"id": f"j{next(self.numbers)}", "kind": kind, "page": page, "job": job, "doing": doing or "working", "quiet": quiet, "do": (work, arguments, named)}
             self.all.append(entry)
             self.waiting.append(entry)
-            self.running[entry["id"]] = entry["doing"]
+            if not quiet:
+                self.running[entry["id"]] = entry["doing"]
             ended = [j for j in self.all if j["job"].state in ("done", "stopped", "failed")]
             for old in ended[:-20]:
                 self.all.remove(old)
@@ -206,7 +211,19 @@ class Jobs:
 
     def list(self) -> list[dict]:
         with self.lock:
-            return [{"id": j["id"], "kind": j["kind"], "page": j["page"], **j["job"].status()} for j in self.all]
+            return [{"id": j["id"], "kind": j["kind"], "page": j["page"], **j["job"].status()} for j in self.all if not j["quiet"]]
+
+    def state(self, id_: str) -> str | None:
+        return next((j["job"].state for j in list(self.all) if j["id"] == id_), None)
+
+    def stop_quiet(self, seconds: float = 10) -> None:
+        """Stop what nobody asked for, and wait that long until it has."""
+        those = [j for j in list(self.all) if j["quiet"] and j["job"].state in ("waiting", "running", "stopping")]
+        for j in those:
+            self.stop(j["id"])
+        end = time.monotonic() + seconds
+        while any(j["job"].state in ("running", "stopping") for j in those) and time.monotonic() < end:
+            time.sleep(.05)
 
     def stop(self, id_: str) -> None:
         with self.lock:
@@ -272,6 +289,7 @@ class Desk:
         a.index.write = counted
 
     def close(self) -> None:
+        self.jobs.stop_quiet()
         if self._a:
             a, self._a, self.state = self._a, None, "closed"
             a.close()

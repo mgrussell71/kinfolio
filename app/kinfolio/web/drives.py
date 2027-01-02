@@ -93,7 +93,7 @@ def return_(k, ask):
 
 def copy_work(job, k, a, target: Path, by: str, name: str, holder: str, where: str) -> dict:
     """START HERE.html first, so that the new copy has it. Files that fail are tried again, as long as that helps."""
-    if viewer.changed(a):
+    if viewer.changed(a, k.root):
         viewer.write(job, a, k.root)
     first = before = None
     while True:
@@ -143,7 +143,7 @@ def repair(k, ask):
         report = job.result = copies.repair(job, a, other, by=by)
         if report["facts"]:     # what the other copy knew came along
             importer.follow_up(job, a, QUICK)
-        if report["repaired"] or report["viewing"] or viewer.changed(a):       # a file that was missing has an address again
+        if report["repaired"] or report["viewing"] or viewer.changed(a, k.root):       # a file that was missing has an address again
             viewer.later(k, a)
         return report
     return k.jobs.add("Repairing", work, kind="repair", doing="repairing this drive", page="#drives")

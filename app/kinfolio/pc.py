@@ -5,6 +5,7 @@ The names of the PC and the account are read when asked and never written to a f
 import ctypes
 import os
 import socket
+import subprocess
 import sys
 from ctypes import wintypes
 from pathlib import Path
@@ -46,6 +47,25 @@ def own_folder() -> Path:
     """What belongs to this Windows account on this PC, and never to the drive: who is using KinFolio. Tests and trials set KINFOLIO_PC."""
     given = os.environ.get("KINFOLIO_PC")
     return Path(given) if given else Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "KinFolio"
+
+
+def open_window(path: Path) -> None:
+    """A page on this drive, in a new window of the browser that this PC uses. Without one that is known: as if it was double-clicked."""
+    if given := os.environ.get("KINFOLIO_OPENED"):      # the tests only want to know which
+        with open(given, "a", encoding="utf-8") as file:
+            file.write(Path(path).name + "\n")
+        return
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice") as key:
+            kind = winreg.QueryValueEx(key, "ProgId")[0]
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, kind + r"\shell\open\command") as key:
+            command = winreg.QueryValueEx(key, "")[0]
+        program = Path(command.split('"')[1] if command.startswith('"') else command.split(" ")[0])
+        new = {"msedge.exe": "--new-window", "chrome.exe": "--new-window", "brave.exe": "--new-window", "vivaldi.exe": "--new-window", "opera.exe": "--new-window", "firefox.exe": "-new-window"}[program.name.lower()]
+        subprocess.Popen([str(program), new, Path(path).as_uri()], close_fds=True)
+    except (OSError, KeyError, IndexError):
+        os.startfile(path)
 
 
 def usual_folders() -> list[Path]:

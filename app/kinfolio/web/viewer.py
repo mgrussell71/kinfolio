@@ -1,4 +1,4 @@
-"""START HERE.html and its data, for any computer without KinFolio. The page itself is in app/viewer/.
+"""START HERE.html (what this drive is, and how to open it) and KinFolio Viewer.html with its data, for any computer without KinFolio. The pages themselves are in app/viewer/.
 
 write() makes everything again from the index, in viewer/data.new, and then puts that in the place of viewer/data in one step: numbers in one
 file point into another, so old and new must never be mixed. The form of each file is in docs/DESIGN.md, section 5.
@@ -6,10 +6,12 @@ file point into another, so old and new must never be mixed. The form of each fi
 It is quick because it asks as little as possible of the drive: photos are shown from their viewing copies, which are on every drive anyway, so only films and papers
 get a small picture here; which files there are is read a folder at a time; and the data files reach the drive all together at the end, before the swap.
 """
+import hashlib
 import json
 import os
 import re
 import shutil
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,10 +23,12 @@ from kinfolio.core.archive import both_names, viewing_name
 from kinfolio.core.index import FACT_COLUMNS, _fact
 from kinfolio.core.jobs import quiet
 from kinfolio.core.later import PartMissing
-from kinfolio.web import call, people
+from kinfolio.web import CoreError, call, people
 
 CHUNK = 500
-PAGE = "START HERE.html"
+PAGE, VIEWER = "START HERE.html", "KinFolio Viewer.html"
+PAGES = {"start.html": PAGE, "view.html": VIEWER}
+AFTER = 300         # seconds without a change before the pages are written by themselves
 SPOKEN = ("story", "text", "note", "describe", "take-back")
 PLAYS = (".mp4", ".m4v", ".mp3", ".m4a", ".pdf", ".txt", ".md")       # what a browser shows from the original
 _ID = re.compile(r"[a-z]-[a-z0-9]+")
@@ -85,7 +89,7 @@ def about_file(root: Path) -> dict | None:
     try:
         text = safe.read(root / "viewer" / "data" / "about.js").decode("utf-8")
         found = json.loads(text[text.index("(") + 1:text.rindex(")")])
-        return found if isinstance(found, dict) and "written" in found and safe.exists(root / PAGE) else None
+        return found if isinstance(found, dict) and "written" in found and safe.exists(root / PAGE) and safe.exists(root / VIEWER) else None
     except (OSError, ValueError):
         return None
 
@@ -108,9 +112,18 @@ def refresh(root: Path, **what) -> None:
         safe.write(root / "viewer" / "data" / "about.js", script("about", {**now, **what}))
 
 
-def changed(a) -> bool:
+def look(program: Path) -> str:
+    """Which version of the pages a program has: with another one they are written again."""
+    found = hashlib.sha256()
+    for path in [*sorted((program / "app" / "viewer").glob("*")), program / "app" / "ui" / "palettes.css"]:
+        if path.is_file():
+            found.update(path.read_bytes())
+    return found.hexdigest()[:12]
+
+
+def changed(a, program: Path = pc.ROOT) -> bool:
     now = about_file(a.root)
-    return not now or now.get("facts") != said(a)
+    return not now or now.get("facts") != said(a) or now.get("look") != look(Path(program))
 
 
 # ---- writing it --------------------------------------------------------------------------------------------------------------------
@@ -160,7 +173,7 @@ class _Viewer:
 
     def everything(self) -> dict:
         a, job = self.a, self.job
-        job.say("Preparing START HERE.html")
+        job.say("Preparing the start page and the Viewer")
         facts_then, self.dropped = said(a), a.index.dropped()
         shutil.rmtree(safe.long(self.fresh), ignore_errors=True)
         safe.sweep(self.home)
@@ -183,13 +196,13 @@ class _Viewer:
         self.small_there = {e.name for folder in self.folders(self.home / "small") for e in os.scandir(folder) if e.stat().st_size}
         self.small_used: set[str] = set()
         chunks = range(0, len(self.order), CHUNK)
-        job.say("Writing START HERE.html", 0, len(self.order))
+        job.say("Writing the start page and the Viewer", 0, len(self.order))
         with ThreadPoolExecutor(6, "kinfolio-viewer") as pool:
             for start in chunks:
                 job.check()
                 self.chunk(start // CHUNK, start, pool)
                 job.step(min(CHUNK, len(self.order) - start))
-            job.say("Writing the people of START HERE.html")
+            job.say("Writing the people of the Viewer")
             tree = family.Tree(a)
             self.new("people.js", "people", self.people(tree, pool))
             self.new("family.js", "family", self.family(tree))
@@ -200,7 +213,7 @@ class _Viewer:
         page = self.pages()
         here = next((c["name"] for c in copies.register(a) if c["here"]), None)
         self.new("about.js", "about", {"format": 1, "written": facts.now(), "copy": here, "return_to": return_text(a), "items": len(self.order), "chunk": CHUNK, "chunks": len(chunks),
-                                       "people": len(tree.people), "start": self.start(tree), "years": years, "undated": sum(y is None for y in self.year), "facts": facts_then, "welcome": self.welcome()})
+                                       "people": len(tree.people), "start": self.start(tree), "years": years, "undated": sum(y is None for y in self.year), "facts": facts_then, "look": look(self.program), "types": dict(a.db.execute("SELECT type, count(*) FROM items GROUP BY type")), "welcome": self.welcome()})
         with open(safe.long(self.fresh / "about.js"), "r+b") as file:
             os.fsync(file.fileno())
         self.swap()
@@ -356,7 +369,7 @@ class _Viewer:
             place = d.get("place", {}).get("value")
             row = self.a.db.execute("SELECT root FROM entities WHERE id=?", (place,)).fetchone() if place else None
             found[type_].append({"id": id_, "name": name, "also": [n[5:] for n in d if n.startswith("also:")], "note": d.get("note", {}).get("value"), "when": edtf.words(date, "") if type_ == "event" else "",
-                                 "date": date if type_ == "event" else None, "lat": lat, "lon": lon, "place": row[0] if row and row[0] in self.names else None, "count": len(self.of.get(id_, {}).get("items", ()))})
+                                 "date": date if type_ == "event" else None, "address": d.get("address", {}).get("value") or None, "lat": lat, "lon": lon, "place": row[0] if row and row[0] in self.names else None, "count": len(self.of.get(id_, {}).get("items", ()))})
         return found
 
     def start(self, tree) -> str | None:
@@ -368,12 +381,12 @@ class _Viewer:
     # ---- putting it in its place
 
     def pages(self) -> bool:
-        """The page itself, from the program."""
+        """The pages themselves, from the program."""
         source, there = self.program / "app" / "viewer", False
         for path in sorted(source.glob("*")) if source.is_dir() else ():
             if path.is_file():
                 there = there or path.name == "start.html"
-                self.count(put(self.root / PAGE if path.name == "start.html" else self.home / path.name, path.read_bytes()))
+                self.count(put(self.root / PAGES[path.name] if path.name in PAGES else self.home / path.name, path.read_bytes()))
         colours = self.program / "app" / "ui" / "palettes.css"
         if colours.is_file():
             self.count(put(self.home / "palettes.css", colours.read_bytes()))
@@ -413,14 +426,63 @@ class _Viewer:
 def later(k, a=None) -> dict:
     """Queue it. One that is waiting already will do."""
     a = a or k.a
-    return k.jobs.add("Writing START HERE.html", write, a, k.root, kind="viewer", doing="writing START HERE.html", page="#drives", once=True)
+    return k.jobs.add("Writing the start page and the Viewer", write, a, k.root, kind="viewer", doing="writing the start page and the Viewer", page="#drives", once=True)
+
+
+class Keeper:
+    """Writes the pages by themselves, when nothing has changed for a while. Nobody waits for it: it stops for any other work, and when KinFolio closes."""
+
+    def __init__(self, k, after: float = AFTER):
+        self.k, self.after = k, after
+        self.seen, self.since, self.tried, self.job = None, 0.0, None, None
+
+    def look(self, now: float) -> bool:
+        """Every half minute or so. True when it began to write."""
+        k = self.k
+        state = k.jobs.state(self.job) if self.job else None
+        if state in ("waiting", "running", "stopping"):
+            return False
+        if state == "stopped":
+            self.tried = None
+        self.job = None
+        if k.state != "ready" or k.jobs.running:
+            self.since = now
+            return False
+        mark = said(k.a)
+        if mark != self.seen:
+            self.seen, self.since = mark, now
+            return False
+        if now - self.since < self.after or mark == self.tried or not changed(k.a, k.root):
+            return False
+        self.tried = mark
+        self.job = k.jobs.add("Writing the start page and the Viewer", write, k.a, k.root, kind="viewer", quiet=True)["job"]
+        return True
+
+    def run(self, over) -> None:
+        """Until over, an Event, is set."""
+        while not over.wait(30):
+            try:
+                self.look(time.monotonic())
+            except Exception as problem:  # noqa: BLE001  it can wait: Drives says that the pages are older
+                print(f"The start page could not be kept up to date: {type(problem).__name__}: {problem}", flush=True)
 
 
 @call("viewer/state")
 def state(k, ask):
     now, a = about_file(k.a.root), k.a
-    return {"written": now["written"] if now else None, "items": now.get("items", 0) if now else 0, "changed": k.keep("viewer changed", lambda: said(a)) != now.get("facts") if now else True,
+    return {"written": now["written"] if now else None, "items": now.get("items", 0) if now else 0, "changed": not now or k.keep("viewer changed", lambda: said(a)) != now.get("facts") or now.get("look") != look(k.root),
             "path": str(a.root / PAGE)}
+
+
+@call("viewer/open")
+def open_(k, ask):
+    """One of the two pages, in a new window of the browser that this PC uses."""
+    name = {"start": PAGE, "viewer": VIEWER}.get(ask.need("page"))
+    if not name:
+        raise CoreError("There is no such page.")
+    if not about_file(k.a.root):
+        raise CoreError("The pages are not written yet. Press Write them now first.")
+    pc.open_window(k.a.root / name)
 
 
 @call("viewer/write")

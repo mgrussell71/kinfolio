@@ -1,7 +1,7 @@
 // Offered groups, to tag many at once. #groups, #groups/<key>
 'use strict';
 (() => {
-  const KINDS = { event: 'Probably one event', folder: 'Same folder', day: 'Same day', place: 'Same place', people: 'Same faces', alike: 'Look-alikes', scene: 'Same scene' };
+  const KINDS = { event: 'Probably one event', folder: 'Probably together', day: 'Same day', place: 'Same place', people: 'Same faces', alike: 'Look-alikes', scene: 'Same scene' };
   page('groups', {
     title: 'Offered groups', place: 'review',
     async draw(host, mine) {
@@ -18,11 +18,11 @@
         await said(null); let given = 0; const items = new Map(g.rows.map((r) => [r.sha, r]));
         const gr = grid({ load: async (offset, limit) => { const part = g.items.slice(offset, offset + limit), missing = part.filter((s) => !items.has(s)); if (missing.length) (await ask('find/items', { filters: { items: missing }, limit: missing.length, count: false })).items.forEach((r) => items.set(r.sha, r)); given = offset + part.length; return { items: part.map((s) => items.get(s)).filter(Boolean), total: g.items.length }; }, filters: { items: g.items }, title: it.title, pick: true, onpick: bar.show });
         await gr.more(); gr.all();
-        host.append(up(link('To answer', 'review'), link('Offered groups', 'groups')), head(it.title, [it.why, it.when, many(g.items.length, 'item')].filter(Boolean).join(' \u00B7 ')), intro, bar.node, gr.node);
+        host.append(up(link('To Answer', 'review'), link('Offered groups', 'groups')), head(it.title, [it.why, it.when, many(g.items.length, 'item')].filter(Boolean).join(' \u00B7 ')), intro, bar.node, gr.node);
         return;
       }
       const list = el('div', { class: 'offers' }, el('p', { class: 'empty', role: 'status' }, 'Looking for photos that belong together.'));
-      host.append(up(link('To answer', 'review')), head('Offered groups', 'Photos that seem to belong together. Say once what they have in common, and all of them have it.', button('Find similar scenes', async () => { await follow(await ask('groups/scenes')); if (!mine.gone) go('groups', [], { kind: 'scene' }); }, 'small', { title: 'Looks at the pictures themselves. The first time this takes a while.' })),
+      host.append(up(link('To Answer', 'review')), head('Offered groups', 'Photos that seem to belong together. Say once what they have in common, and all of them have it.', button('Find similar scenes', async () => { await follow(await ask('groups/scenes')); if (!mine.gone) go('groups', [], { kind: 'scene' }); }, 'small', { title: 'Looks at the pictures themselves. The first time this takes a while.' })),
         tabs('Kinds of groups', [[address('groups'), 'All', 0, !kind], ...Object.entries(KINDS).map(([k, t]) => [address('groups', [], { kind: k }), t, 0, k === kind])]), list);
       let groups; try { ({ groups } = await ask('groups/offers', { kinds: kind ? [kind] : undefined, limit: 60 })); } catch (e) { if (!mine.gone) list.replaceChildren(nothing(e.message, (live.now.missing || []).length ? link('Get the parts', 'settings', ['parts'], null, 'go') : null)); return; }      // a part is not on this drive
       if (mine.gone) return;

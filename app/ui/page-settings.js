@@ -1,4 +1,4 @@
-// Settings: you, and the AI tools. Updates, the parts from others and appearance are in update.js, parts-list.js and app.js. #settings, and #settings/parts
+// Settings: you, what the AI tools can do now, and the changes that can be undone. Updates, the software and appearance are in update.js, parts-list.js and app.js. #settings, and #settings/parts
 'use strict';
 (() => {
   // The guides are Markdown: headings, lists, tables, code and paragraphs are enough. Never as HTML text: only as nodes.
@@ -45,9 +45,8 @@
   }
   async function draw() {
     const { tools } = await ask('tools/status'); if (route.name !== 'settings') return;
-    $('aiTools').replaceChildren(el('p', { class: 'muted' }, 'They work on this drive, without the internet. What they find is only ever a suggestion: people decide.'), ...tools.map((t) => el('div', { class: 'item' }, el('div', { class: 'what' }, el('span', { class: 'h' }, t.title), el('p', { class: 'muted small' }, t.tools.length ? t.tools.map((x) => [x.name, x.version, x.licence, x.online ? 'uses the internet' : ''].filter(Boolean).join(', ')).join('; ') : t.why), t.waiting ? el('p', { class: 'small' }, `${many(t.waiting, 'item')} not done yet`) : null),
-      t.state === 'ready' ? pill('ok', '\u2713', 'ready') : pill('', '\u2013', t.state), t.state === 'ready' && t.waiting && t.job !== 'enhance' ? button('Do them now', () => run(t), 'small') : null,
-      TYPES2[t.job] && t.tools.filter((x) => !x.online).length > 0 && t.tools.length > 1 ? button('Compare', () => compareTools(t), 'small') : null, t.guide ? button('How it works', () => guide(t), 'quiet small') : null)));
+    await partsList.tools(tools, (t) => [t.state === 'ready' && t.waiting && t.job !== 'enhance' ? button('Do them now', () => run(t), 'small') : null,
+      TYPES2[t.job] && t.tools.filter((x) => !x.online).length > 0 && t.tools.length > 1 ? button('Compare', () => compareTools(t), 'small') : null, t.guide ? button('How it works', () => guide(t), 'quiet small') : null]);
   }
   async function compareTools(t) {
     const offline = t.tools.filter((x) => !x.online), newer = offline.at(-1), j = await follow(await ask('tools/compare', { job: t.job, name: newer.name })), r = j && j.result; if (!r) return;
@@ -68,7 +67,7 @@
       you(live.now);
       // First the parts: one that isn't on this drive may be why the archive can't be opened
       const parts = partsList.draw().then(() => { if (mine.parts[0] === 'parts' && !mine.gone) $('parts').scrollIntoView({ block: 'start' }); });
-      const waits = () => { for (const id of ['aiTools', 'recent']) if (!$(id).childElementCount) $(id).replaceChildren(el('p', { class: 'muted' }, live.now.state === 'failed' ? 'Not known while the archive can\u2019t be opened.' : 'The archive is still opening.')); };
+      const waits = () => { for (const id of ['recent']) if (!$(id).childElementCount) $(id).replaceChildren(el('p', { class: 'muted' }, live.now.state === 'failed' ? 'Not known while the archive can\u2019t be opened.' : 'The archive is still opening.')); };
       waits(); await parts; if (mine.gone) return;
       Promise.resolve(live.ready()).then(async () => { if (mine.gone) return; you(live.now); await Promise.all([draw(), recent()]); if (mine.parts[0] === 'parts' && !mine.gone) $('parts').scrollIntoView({ block: 'start' }); }, waits).catch((e) => { if (!mine.gone) banner(e.message); });
     },

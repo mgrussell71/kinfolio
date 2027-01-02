@@ -116,7 +116,7 @@ def copy_to(job, a, target, *, by: str, name: str, holder: str = "", where: str 
     if not going_on and not (target / "app" / "kinfolio").is_dir():  # nobody's own files are replaced by the program's
         if there_ := next((goal for _, goal, _ in todo if safe.exists(goal)), None):
             raise CoreError(f"That folder already holds something else named {there_.relative_to(target).parts[0]}. Choose an empty folder.")
-    todo.sort(key=lambda x: x[1] in (target / "START HERE.html", target / "viewer" / "data" / "about.js"))      # last: it says whose drive this is, and a stopped copy must not say the wrong one
+    todo.sort(key=lambda x: x[1] in (target / "START HERE.html", target / "KinFolio Viewer.html", target / "viewer" / "data" / "about.js"))      # last: it says whose drive this is, and a stopped copy must not say the wrong one
     size = sum(s for *_, s in todo)
     if size * 1.02 > safe.free(target):
         raise CoreError(f"There is not enough room: {size / 1e9:.1f} GB is needed and {safe.free(target) / 1e9:.1f} GB is free.")

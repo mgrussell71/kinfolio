@@ -64,7 +64,7 @@ class Adding(Live):
         self.ask("who/set", by="Ruth")
         found = self.ask("import/look", folder=f'"{SAMPLES / "family"}"')
         self.assertEqual((found["name"], found["files"], found["other"], found["more"], found["kinfolio"]), ("family", 64, 0, False, False))
-        self.assertEqual(self.ask("import/look", folder=str(SAMPLES / "odd"))["other"], 2, "a program and a box")
+        self.assertEqual(self.ask("import/look", folder=str(SAMPLES / "odd"))["other"], 3, "a program, a box and an empty file")
         self.refused("import/look", "whole path", folder="Photos")
         self.refused("import/start", "no folder", folder=str(self.tmp / "nowhere"))
         self.refused("import/start", "archive itself", folder=str(self.rig.data))

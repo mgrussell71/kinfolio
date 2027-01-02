@@ -194,7 +194,7 @@ class Calls(unittest.TestCase):
     def test_the_keys(self):
         r = self.r
         person, items = r.ask("find/names", words="Marcus", kinds=["person"])["names"][0], r.ask("find/items", limit=5)["items"]
-        self.assertEqual(r.ask("rack/list"), {"rack": [None] * 9})
+        self.assertEqual(r.ask("rack/list"), {"rack": [None] * 9, "ready": False})
         rack = r.ask("rack/set", number=2, change={"kind": "person", "key": person["id"] + "/wrote"})["rack"]
         self.assertEqual(rack[1]["label"], f"{person['name']} (wrote it)")
         self.assertIn("1978", r.ask("rack/set", number=9, change={"kind": "date", "value": "summer 1978"})["rack"][8]["label"])
@@ -212,7 +212,7 @@ class Calls(unittest.TestCase):
                 r.ask("rack/set", **wrong)
         r.ask("rack/set", number=2, change=None)
         r.ask("rack/set", number=9, change=None)
-        self.assertEqual(r.ask("rack/list"), {"rack": [None] * 9})
+        self.assertEqual(r.ask("rack/list"), {"rack": [None] * 9, "ready": True})
 
     def test_the_map(self):
         r, out = self.r, Path(self.box.name) / "out"

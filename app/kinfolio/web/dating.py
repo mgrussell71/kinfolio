@@ -1,4 +1,4 @@
-"""Date photos: photos that belong together, and the clues to when they were taken. The work is in kinfolio/dating.py."""
+"""Date Photos: photos that belong together, and the clues to when they were taken. The work is in kinfolio/dating.py."""
 from kinfolio import dating
 from kinfolio.web import call
 from kinfolio.web.many import chosen

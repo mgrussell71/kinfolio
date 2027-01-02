@@ -48,6 +48,7 @@ class Case(unittest.TestCase):
         self.program = self.tmp / "program"         # START HERE.html itself isn't what is tested here
         (self.program / "app" / "viewer").mkdir(parents=True)
         (self.program / "app" / "viewer" / "start.html").write_text(PAGE, "utf-8")
+        (self.program / "app" / "viewer" / "view.html").write_text(PAGE, "utf-8")
         (self.program / "app" / "viewer" / "viewer.js").write_text("// made up", "utf-8")
         self.k = self.desk("one")
 
@@ -243,7 +244,7 @@ class Copying(Case):
         self.assertIn("Said in between", [i["title"] for i in whole(target)["items"]])
         with Archive.open(target) as b:
             self.assertEqual(b.db.execute("SELECT count(*) FROM items").fetchone()[0], 61)
-            self.assertFalse(viewer.changed(b))
+            self.assertFalse(viewer.changed(b, self.program))
 
     def test_files_that_fail_are_tried_again(self):
         real, fails = safe.copy, {"slide 02": 1, "slide 03": 9}
@@ -317,7 +318,7 @@ class HealthAndMerge(Case):
         with Archive.open(self.tmp / "two") as b:
             self.assertEqual(facts_of(ruth.a), facts_of(b))
             self.assertEqual({a.answer(sha, "title")["status"] for a in (ruth.a, b)}, {"to be settled"})
-            self.assertFalse(viewer.changed(b))
+            self.assertFalse(viewer.changed(b, self.program))
 
     def test_a_merge_says_how_the_originals_are_on_each_drive(self):
         self.job("drives/copy", folder=str(self.tmp / "two"), name="Second")

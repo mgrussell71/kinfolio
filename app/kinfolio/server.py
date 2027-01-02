@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-from kinfolio import parts, pc
+from kinfolio import logs, parts, pc
 from kinfolio.updater import API, UpdateError, Updater
 
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -99,6 +99,7 @@ class App:
             try:
                 from kinfolio import web
                 web.load()
+                from kinfolio.web import viewer
                 desk = web.Desk(self.root, self.data, self.running, self.media)
             except Exception as problem:  # noqa: BLE001  something of the program itself is missing
                 print(f"The archive can't be used: {type(problem).__name__}: {problem}", flush=True)
@@ -106,10 +107,12 @@ class App:
                 return
             self.desk = desk
             desk.open()
+            threading.Thread(target=viewer.Keeper(desk).run, args=(self.stopping,), daemon=True, name="kinfolio pages").start()
         self.opener = threading.Thread(target=work, daemon=True, name="kinfolio opening")
         self.opener.start()
 
     def close(self) -> None:
+        self.stopping.set()
         if self.opener:
             self.opener.join()
         if self.desk:
@@ -136,6 +139,8 @@ class App:
     def must_be_idle(self) -> None:
         if self.running:
             raise UpdateError(f"KinFolio is still {' and '.join(self.running.values())}. Wait until that has finished.")
+        if self.desk:
+            self.desk.jobs.stop_quiet()
 
     # ---- the calls: (method, path) -> function(body) -> answer --------------------------------------
 
@@ -350,9 +355,7 @@ def main() -> int:
     options.add_argument("--data", type=Path)  # tests: another folder for archive/
     given = options.parse_args()
     try:  # there is no window to write to
-        (pc.ROOT / "logs").mkdir(exist_ok=True)
-        log = pc.ROOT / "logs" / "server.log"
-        sys.stdout = sys.stderr = open(log, "a" if not log.exists() or log.stat().st_size < 1_000_000 else "w", encoding="utf-8")
+        sys.stdout = sys.stderr = logs.begin(Path(given.data or pc.ROOT) / "logs")
     except OSError:
         sys.stdout = sys.stderr = open(os.devnull, "w")
     app = App(given.port, os.environ.pop("KINFOLIO_TOKEN", "") or secrets.token_hex(24), api=given.api, data=given.data)

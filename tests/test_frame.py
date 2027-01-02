@@ -100,7 +100,7 @@ class Menu(unittest.TestCase):
         with Rig(samples=True) as r, Browser(1200) as b:
             b.open(r.address)
             b.wait("live.now.state === 'ready' && route.name === 'home' && document.querySelector('#toDate').textContent")
-            self.assertEqual(MENU, "tree chronicle events places stories find add faces dating review drives".split())
+            self.assertEqual(MENU, "tree chronicle events places stories photos find add faces dating review drives".split())
             self.assertFalse(b.js("document.getElementById('menuButton').getClientRects().length"))
             self.assertEqual(b.js("new Set([...document.querySelectorAll('a.place')].map(a => Math.round(a.getBoundingClientRect().top))).size"), 1, "one row")
             for name in MENU:

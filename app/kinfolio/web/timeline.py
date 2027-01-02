@@ -104,9 +104,13 @@ def _some(found: dict) -> None:
 
 @call("time/page")
 def time_page(k, ask):
-    """One page. Besides: `people` and `places` of a decade, year, month or day. A wide page has only the first events and milestones of each part; `events` of a part names them all."""
+    """One page. Besides: `people` and `places` of a decade, year, month or day. A wide page has only the first events and milestones of each part; `events` of a part names them all.
+    newest: back through time. Parts, events and milestones come the other way round, so the first ones are the latest. A day always runs from morning to evening."""
     at, filters = ask.get("at") or "", {**ONCE, **{n: v for n, v in filters_of(ask).items() if n != "home"}}
     found = chronicle.page(k.a, at, filters, all_events(k), all_milestones(k))
+    if ask.get("newest") and found["level"] != "day":
+        for those in (found["parts"], found["shelves"], found["events"], found["milestones"], *(p["events"] for p in found["parts"])):
+            those.reverse()
     _some(found)
     found["milestones"] = with_faces(k, found["milestones"])
     found["events"], found["parts"], found["shelves"] = dressed(k, found["events"]), covered(k, found["parts"]), covered(k, found["shelves"])

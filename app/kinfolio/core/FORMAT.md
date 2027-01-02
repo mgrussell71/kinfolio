@@ -186,6 +186,7 @@ A named face also counts as that person being in the item, unless someone said n
 | `gedcom` | person | `key` is the tree; `{"xref":"@I1@","uid":"..."}`: who this is in that file |
 | `portrait` | person | the picture to show for this person: `{"item","face"}` |
 | `position` | place | `{"lat","lon","radius"}`, the radius in metres |
+| `address` | place | text, as somebody would write it on a letter |
 | `date`, `place` | event | an EDTF date; a place ID |
 | `rule` | group | filters: the group fills itself, such as `{"people":["p-..."],"to":1959}` |
 

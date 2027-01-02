@@ -1,4 +1,4 @@
-"""START HERE.html, opened from a folder as on a computer without KinFolio, with the data that viewer/write makes."""
+"""KinFolio Viewer.html and START HERE.html, opened from a folder as on a computer without KinFolio, with the data that viewer/write makes."""
 import json
 import shutil
 import tempfile
@@ -19,11 +19,11 @@ class StartHere(unittest.TestCase):
             assert r.finish(r.ask("viewer/write"))["state"] == "done"
             cls.person = r.ask("tree/list", words="Ida Vale")["people"][0]["id"]
             cls.count = r.ask("find/items", limit=1)["total"]
-            for part in ("START HERE.html", "viewer", "archive"):
+            for part in ("START HERE.html", "KinFolio Viewer.html", "viewer", "archive"):
                 (shutil.copytree if (r.data / part).is_dir() else shutil.copy)(r.data / part, cls.home / part, **({"ignore": shutil.ignore_patterns("in-use.lock")} if (r.data / part).is_dir() else {}))
 
     def begin(self, b):
-        b.open((self.home / "START HERE.html").as_uri())
+        b.open((self.home / "KinFolio Viewer.html").as_uri())
         b.wait("document.querySelector('#main h1')")
 
     def go(self, b, route):
@@ -40,6 +40,21 @@ class StartHere(unittest.TestCase):
                     b.js("new Promise(r => setTimeout(r, 150))")
                     self.assertNotIn("Something is missing", b.js("document.body.innerText"), route)
                     self.assertLessEqual(b.js("document.getElementById('main').scrollWidth - document.getElementById('main').clientWidth"), 0, route)
+                self.assertEqual(b.problems, [])
+
+    def test_the_start_page_knows_the_computer(self):
+        sees = {"Windows NT 10.0; Win64; x64": ("runs Windows, so both", "app"), "Windows NT 6.1": ("older Windows", "viewer"), "Macintosh; Intel Mac OS X 10_15_7": ("macOS", "viewer"), "X11; Linux x86_64": ("Linux", "viewer")}
+        for agent, (says, best) in sees.items():
+            with self.subTest(agent), Browser(390 if "Linux" in agent else 1280, dark="Mac" in agent) as b:
+                b.say("Network.setUserAgentOverride", userAgent=f"Mozilla/5.0 ({agent}) AppleWebKit/537.36")
+                b.open((self.home / "START HERE.html").as_uri())
+                b.wait("document.getElementById('inside')?.textContent.includes('last updated')")
+                self.assertIn(says, b.js("document.getElementById('best').textContent"))
+                self.assertEqual(b.js("document.querySelector('.ways .best').id"), best)
+                self.assertRegex(b.js("document.getElementById('inside').textContent"), r"\d+ photos.*\d+ people.*from \d{4} to \d{4}")
+                self.assertLessEqual(b.js("document.getElementById('main').scrollWidth - document.getElementById('main').clientWidth"), 0)
+                b.click("#viewer a")
+                b.wait("document.querySelector('.kinSpot, .words')")
                 self.assertEqual(b.problems, [])
 
     def test_from_a_life_to_its_photos(self):

@@ -1,4 +1,4 @@
-// Everything, narrowed by any filters together. #find?f=<the filters as JSON>&sort=date
+// Everything, narrowed by any filters together. #find?f=<the filters as JSON>&sort=date. #photos is the same to browse in: without the words, and with the albums beside it
 'use strict';
 
 const PORTRAITS = new Set(), NAMES = new Map();      // names of people, places, events and albums, as pages come across them
@@ -28,16 +28,17 @@ async function filterChips(f) {
   return out;
 }
 
-const findTabs = (on) => tabs('Photos and papers', [[address('find'), 'Everything', 0, on === 'find'], [address('albums'), 'Albums', 0, on === 'albums']]);
+const findTabs = (on) => tabs('Photos and Papers', [[address('photos'), 'Everything', 0, on === 'photos'], [address('albums'), 'Albums', 0, on === 'albums']]);
 
 (() => {
-  let keep = {}, held = null;       // what is the same after the page is drawn again: which lists are open, how far they were scrolled, and which choice the keyboard was on
+  let keep = {}, held = null, before = '';       // what is the same after the page is drawn again: which lists are open, how far they were scrolled, and which choice the keyboard was on
   const FIRST = 7, STILL = { people: 'people', date: 'years', place: 'places', event: 'events', group: 'groups' };       // "no place" takes the place of the chosen places
 
-  page('find', { title: 'Photos and papers', ruler: true, async draw(host, mine) {
+  const draw = (browse) => async (host, mine) => {
+    const here = browse ? 'photos' : 'find', called = browse ? 'Photos and Papers' : 'Find'; if (before !== here) { before = here; keep = {}; }
     await live.ready();
     let f = { pairs: false }; try { if (mine.query.f) f = JSON.parse(mine.query.f); } catch (e) { /* an address somebody typed: everything */ }
-    const sort = mine.query.sort || 'date', to = (g, s = sort) => { f = g; go('find', [], { f: Object.keys(g).some((k) => k !== 'pairs') ? JSON.stringify(g) : '', sort: s === 'date' ? '' : s }); };      // f: somebody quick ticks two before the page is drawn again, and both count
+    const sort = mine.query.sort || 'date', to = (g, s = sort) => { f = g; go(here, [], { f: Object.keys(g).some((k) => k !== 'pairs') ? JSON.stringify(g) : '', sort: s === 'date' ? '' : s }); };      // f: somebody quick ticks two before the page is drawn again, and both count
     const less = (g, key, gone) => { const left = (g[key] || []).filter((x) => x !== gone); if (left.length) g[key] = left; else { delete g[key]; if (key === 'people') { delete g.role; delete g.any_person; } } return g; };
     const flip = (key, value, gap) => { if ((f[key] || []).includes(value)) { to(less({ ...f }, key, value)); return; } const g = { ...f, [key]: [...(f[key] || []), value] }; to(gap ? less(g, 'missing', gap) : g); };
     const still = (gap) => { if ((f.missing || []).includes(gap)) { to(less({ ...f }, 'missing', gap)); return; } const g = { ...f, missing: [...(f.missing || []), gap] }; if (STILL[gap]) delete g[STILL[gap]]; if (gap === 'people') { delete g.role; delete g.any_person; } if (gap === 'date') { delete g.from; delete g.to; } to(g); };
@@ -49,7 +50,7 @@ const findTabs = (on) => tabs('Photos and papers', [[address('find'), 'Everythin
     const chips = await filterChips(f); if (mine.gone) return undefined;
     const title = chips.map(([t]) => t).join(', '), total = el('b', {}), some = el('span', { class: 'row tight hidden' }), after = (done) => (done && !done.dated && !f.missing && f.dated === undefined ? choices() : readRoute(true));      // the ticks stay when the list stays the same
     const bar = chooseBar({ after, extra: (g) => [button('Put in an album', () => albumDialog(g, f)), button('Make an event', async () => { const c = await g.fixed(); await chron.newEvent(c, g.count); })] }), heads = sort === 'date' || sort === 'newest' ? (i) => decade(i) : null; let rack = null;
-    const g = grid({ load: async (offset, limit) => { const got = await ask('find/items', { filters: f, sort, offset, limit }); for (const i of got.items) delete i.snippet; return got; }, shapes: true, filters: f, sort, title: title || 'Photos and papers', pick: true, heads, start: spot && spot.position > 59 ? Math.floor(spot.position / 12) * 12 - 12 : 0,
+    const g = grid({ load: async (offset, limit) => { const got = await ask('find/items', { filters: f, sort, offset, limit }); for (const i of got.items) delete i.snippet; return got; }, shapes: true, filters: f, sort, title: title || called, pick: true, heads, start: spot && spot.position > 59 ? Math.floor(spot.position / 12) * 12 - 12 : 0,
       onpick(x) { total.textContent = many(x.total || 0, 'item'); some.classList.toggle('hidden', !x.total); bar.show(x); if (rack) rack.at(); }, onload: (items) => { if (rack) rack.look(items); }, onat: () => { if (rack) rack.at(); },
       empty: chips.length ? nothing('Nothing fits all of these together.', ...chips.slice(0, 4).map(([t, without]) => button(`Without ${t}`, () => to(without), 'small'))) : nothing('There is nothing in the archive yet.', link('Add photos', 'add', [], null, 'go')) });
     // After a key: the tiles stay where they are, only what they say and the counts are new
@@ -63,7 +64,7 @@ const findTabs = (on) => tabs('Photos and papers', [[address('find'), 'Everythin
       if (!t) { const g2 = { ...f }; delete g2.years; to(g2); } else if (ten) setYears(ten[1] * 10, ten[1] * 10 + 9); else if (m) setYears(...[+m[1], +(m[2] || m[1])].sort((a, b) => a - b)); else { typed.setAttribute('aria-invalid', 'true'); banner('Type a year, such as 1978, or years, such as 1970-1979.'); }
     };
     typed.addEventListener('keydown', (e) => { if (e.key === 'Enter') takeYears(); }); typed.addEventListener('change', takeYears);
-    const narrow = el('details', { class: 'narrowBox', open: keep.narrow ?? innerWidth > 1000, ontoggle: () => { keep.narrow = narrow.open; } }, el('summary', {}, 'Narrow it down'), field('Year or years', typed), choose), jump = el('span', { class: 'row tight' });
+    const narrow = el('details', { class: 'narrowBox', open: keep.narrow ?? (innerWidth > 1000 && (!browse || chips.length > 0)), ontoggle: () => { keep.narrow = narrow.open; } }, el('summary', {}, 'Narrow it down'), field('Year or years', typed), choose), jump = el('span', { class: 'row tight' });
     // ---- the passages in stories and papers with these words (a name or title is said by the picture itself), above the pictures. Looked up once, so that they don't grow while somebody scrolls
     const told = el('section', { class: 'plain f-told hidden', 'aria-label': 'Where the words are' }), PASSAGES = 5;
     async function passages() {
@@ -75,13 +76,13 @@ const findTabs = (on) => tabs('Photos and papers', [[address('find'), 'Everythin
       };
       told.append(el('h2', {}, 'Where it is written'), ul, more); await part(PASSAGES);
     }
-    host.append(findTabs('find'), head('Photos and papers', null, jump, el('label', { class: 'row tight' }, el('span', { class: 'muted' }, 'Order'), el('select', { onchange: (e) => to(f, e.target.value) }, [['date', 'Oldest first'], ['newest', 'Newest first'], ['added', 'Last added first'], ['name', 'By name']].map(([v, t]) => el('option', { value: v, selected: v === sort }, t))))), seek, chips.length ? '' : el('p', { class: 'hint f-hint' }, 'Combine anything: a person, a year, a place, a word. Words in quotation marks stay together.'),
+    host.append(browse ? findTabs('photos') : '', head(called, null, jump, el('label', { class: 'row tight' }, el('span', { class: 'muted' }, 'Order'), el('select', { onchange: (e) => to(f, e.target.value) }, [['date', 'Oldest first'], ['newest', 'Newest first'], ['added', 'Last added first'], ['name', 'By name']].map(([v, t]) => el('option', { value: v, selected: v === sort }, t))))), browse ? '' : seek, browse || chips.length ? '' : el('p', { class: 'hint f-hint' }, 'Combine anything: a person, a year, a place, a word. Words in quotation marks stay together.'),
       el('div', { class: 'finding' }, narrow, el('div', {}, el('div', { class: 'f-found' }, el('div', { class: 'chips active' }, el('span', { role: 'status' }, total), chips.map(([t, without, id]) => el('span', { class: 'chip' }, id && id.startsWith('p-') ? face({ id, name: t, portrait: PORTRAITS.has(id) }, 'tiny') : null, t, button('\u2715', () => to(without), 'quiet small', { 'aria-label': `Without ${t}` }))), chips.length > 1 ? button('All of it again', () => to({ pairs: false }), 'quiet small') : null,
         (f.people || []).length > 1 ? seg('These people', [['', 'together'], ['any', 'any of them']], f.any_person ? 'any' : '', (v) => { const x = { ...f }; if (v) x.any_person = true; else delete x.any_person; to(x); }) : null,
         (f.people || []).length ? seg('How', [['', 'in any way'], ['in', 'in it'], ['wrote', 'wrote it'], ['about', 'about']], f.role || '', (v) => { const x = { ...f }; if (v) x.role = v; else delete x.role; to(x); }) : null), some), told, el('div', { class: 'f-tools' }, bar.node, rack.node), g.node)));
     some.append(chron.play('Play it', f), button('Save as an album', () => albumDialog(g, f)));
-    if (!chips.length && !from && !held && innerWidth > 700 && matchMedia('(hover: hover)').matches) words.focus({ preventScroll: true });
-    const off = keys((e) => { if (e.key === '/') { e.preventDefault(); words.focus(); words.select(); } });
+    if (!browse && !chips.length && !from && !held && innerWidth > 700 && matchMedia('(hover: hover)').matches) words.focus({ preventScroll: true });
+    const off = keys((e) => { if (e.key === '/') { e.preventDefault(); if (browse) go('find'); else { words.focus(); words.select(); } } });
     if (from) { (async () => { await g.more(); if (!mine.gone && !await g.focus(from) && spot && spot.position === null && way.shas) for (const s of way.shas.slice(way.shas.indexOf(from))) if (await g.focus(s)) break; })().catch((e) => banner(e.message)); }
 
     // ---- to a year, or to the end, without loading what is before it
@@ -124,5 +125,7 @@ const findTabs = (on) => tabs('Photos and papers', [[address('find'), 'Everythin
     narrow.addEventListener('scroll', () => { if (once) keep.scroll = narrow.scrollTop; });
     await Promise.all([choices(), years(), passages()]);
     return () => { off(); rack.off(); };
-  } });
+  };
+  page('find', { title: 'Find', ruler: true, draw: draw(false) });
+  page('photos', { title: 'Photos and Papers', ruler: true, draw: draw(true) });
 })();

@@ -46,6 +46,13 @@ def clean(name: str, longest: int = 80) -> str:
     return "_" + name if name.lower().split(".")[0] in RESERVED else name
 
 
+def why_left(path: Path, size: int) -> str:
+    """Why a file isn't added, or "" when it is."""
+    if not type_of(path.name):
+        return "a box of files: unpack it first, then add the folder" if path.suffix.lower() in (".zip", ".rar", ".7z", ".tar", ".gz") else "not a photo, video, sound or document"
+    return "" if size else "the file is empty"
+
+
 def _is_archive(folder: Path) -> bool:
     return os.path.isfile(safe.long(folder / "archive.json")) and os.path.isdir(safe.long(folder / "facts"))
 
@@ -269,12 +276,8 @@ class _Adder:
     def _one(self, f: _File) -> None:
         name, stat = f.name, f.stat
         f.type = type_of(name)
-        if not f.type:
-            why = "a box of files: unpack it first, then add the folder" if f.path.suffix.lower() in (".zip", ".rar", ".7z", ".tar", ".gz") else "not a photo, video, sound or document"
+        if why := why_left(f.path, stat.st_size):
             f.state, f.left = "left", why
-            return
-        if not stat.st_size:
-            f.state, f.left = "left", "the file is empty"
             return
         f.sha = self.known.get((_place(f.path), stat.st_size, stat.st_mtime_ns)) or safe.sha256(f.path, self.job.stopped)
         with self.lock:

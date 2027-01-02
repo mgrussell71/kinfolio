@@ -7,7 +7,7 @@ This drive holds a family's photos, videos, papers and stories. It needs no inte
 
 # Part 1. For a relative
 
-**Open it.** On a Windows PC, open `Start.cmd` on the drive. On any other computer, open `START HERE.html`: there you can look at everything, but not change it.
+**Open it.** On a Windows PC, open `Start.cmd` on the drive. On any other computer, open `START HERE.html`: it leads to the Viewer, where you can look at everything, but not change it.
 
 **You can't break anything.** The photos themselves are never changed. After most changes there is an *Undo* at the bottom of the page, and what others said is kept beside what you say.
 
@@ -15,11 +15,11 @@ This drive holds a family's photos, videos, papers and stories. It needs no inte
 2. **Look around.** *Family tree* begins with a person, *Chronicle* with a year. In the tree, press somebody to stand in the middle (*The whole family* shows everybody at once), and open their life: photos, letters and stories, by age. *Events* and *Places* show the same photos by occasion and on a map. *Play it* shows them one after the other. The box at the top goes straight to a name.
 3. **Tell what you know.** Open a photo. Under *Stories*, write what you remember and press *Keep this story*. *Correct* or *Add* beside a date, a place or a title changes it. "About 1936" and "summer 1979" are good dates.
 4. **Name the faces.** *Faces* shows faces that look alike. Untick what doesn't belong, and choose the name once for all of them. *Skip* when you don't know.
-   Somebody who isn't among the guesses: type a few letters of their name and choose them from the list. For somebody new KinFolio first shows names that are almost the same, and asks how they are related. When you don't know that yet, they wait under *To answer*, "Not linked to the family yet".
-5. **Date the photos.** *Date photos* shows photos without a date, with clues such as how old somebody was. Choose the years at the bottom of the page, or type them.
-6. **Say yes or no.** *To answer* holds KinFolio's guesses. "Perhaps" and "probably" mean that no person has said so yet.
-7. **Find something.** *Photos and papers* can be narrowed down by people, years, places, events, types and words, all together. Tick many photos and press *Tag these* to say the same about all of them. For many different ones, give the keys 1 to 9 a person, place, event, album or date: go through the photos with the arrow keys and press the number. The `/` key goes to the words box.
-8. **Add your own photos.** *Add*: choose a folder, press *What is in it?* and then *Import*. Your folder stays as it is, and photos that are here already are skipped.
+   Somebody who isn't among the guesses: type a few letters of their name and choose them from the list. For somebody new KinFolio first shows names that are almost the same, and asks how they are related. When you don't know that yet, they wait under *To Answer*, "Not linked to the family yet".
+5. **Date the photos.** *Date Photos* shows photos without a date, with clues such as how old somebody was. Choose the years at the bottom of the page, or type them.
+6. **Say yes or no.** *To Answer* holds KinFolio's guesses. "Perhaps" and "probably" mean that no person has said so yet.
+7. **Find something.** *Find* combines people, years, places, events, types and words, all together. *Photos and Papers* is for browsing everything, and has the albums. Tick many photos and press *Tag these* to say the same about all of them. For many different ones, press *Set up* beside "Tag faster with the number keys": each key from 1 to 9 gets a person, place, event, album or date. Go through the photos with the arrow keys and press the number. The `/` key goes to the words box.
+8. **Add your own photos.** *Add*: choose a folder, press *What is in it?* and then *Import*. Your folder stays as it is, and photos that are here already are skipped. Afterwards *Still to do* counts what is left, such as photos without a date, and the counts go down as you go.
 9. **Do you have a drive of your own?** Now and then, connect both to one PC and press *Merge with another drive* under *Drives*. Then both have everything. If you two said something different, you are asked which is right.
 
 When you are done, press *Quit* at the top before you take the drive out. *Help*, or *Show me around* on the first page, shows a short tour.
@@ -27,7 +27,7 @@ When you are done, press *Quit* at the top before you take the drive out. *Help*
 # Part 2. For whoever comes after
 
 ## 1. If you only want to look
-- **On any computer:** open `START HERE.html`. It shows the family tree, the lives, the photos and the stories. It changes nothing.
+- **On any computer:** open `START HERE.html`, and from there the Viewer. It shows the family tree, the lives, the photos and the stories. It changes nothing.
 - **On Windows, to add and correct things too:** open `Start.cmd`.
 - **Without either:** the originals are in `archive/originals`, in folders by year. Any computer can open them.
 
@@ -44,17 +44,19 @@ Drives fail without warning. Three copies in two houses are safe; one copy is no
 
 **The words on the first page** are yours to write: why this archive exists, and who made it. Press *Write your own words* there. They are kept in the archive, and `START HERE.html` shows them too.
 
+**Who did what** is under *Settings*, Recent changes, *See the full activity log*: everything that was ever done, with an *Undo* where that is possible. It is never shortened.
+
 **Updates** are under *Settings*: for KinFolio, and for the programs of others that it uses. Nothing is fetched until you choose it. `docs/PARTS.md` has more, also for when an address no longer works.
 
 **Damaged or missing files:** connect another copy, then *Drives*, Repair from another copy. The good file is checked before it is put back. The damaged one goes to `archive/set-aside`.
 
-**Two people said different things:** nothing is lost. Both answers stay, marked "to be settled", until someone chooses under *To answer*.
+**Two people said different things:** nothing is lost. Both answers stay, marked "to be settled", until someone chooses under *To Answer*.
 
 ## 3. What is on the drive
 | Folder or file | What it is | Can it be lost? |
 |---|---|---|
 | `archive/` | **Everything that is the family's.** `READ ME.txt` and `FORMAT.md` in it explain it | **Never** |
-| `START HERE.html`, `viewer/` | For looking, on any computer. Made from the archive | Yes: *Drives*, Write it again |
+| `START HERE.html`, `KinFolio Viewer.html`, `viewer/` | For looking, on any computer. Made from the archive | Yes: KinFolio writes it again by itself, or *Drives*, Write it again |
 | `cache/` | The index and small pictures | Yes: it is made again when KinFolio opens |
 | `local/`, `logs/` | Settings, parts that wait for a restart and their versions before, and notes about problems. Who you are is kept on each PC, not here | Yes |
 | `app/`, `runtime/`, `lib/`, `tools/`, `docs/`, `Start.cmd` | The program, with all it needs | Another copy of the drive has it too. Without `lib/` and `tools/` KinFolio still starts, and offers to get them |
@@ -94,7 +96,7 @@ Plain Python (its own copy is in `runtime/`), and plain HTML, CSS and JavaScript
 | `app/kinfolio/web/` | The calls that the pages make, a file for each subject |
 | `app/kinfolio/server.py`, `launch.py` | The server, for this PC only, and what `Start.cmd` runs |
 | `app/ui/` | The pages |
-| `app/viewer/` | `START HERE.html` and its script |
+| `app/viewer/` | The start page, the Viewer and their scripts |
 | `lib/`, `tools/` | Pillow, NumPy, OpenCV, HEIC; ExifTool, FFmpeg and the face models. The list is `app/parts.json` |
 | `tests/` | Tests with a made-up family |
 

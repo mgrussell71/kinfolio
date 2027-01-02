@@ -236,7 +236,7 @@
   }
 
   page('tree', {
-    title: 'Family tree',
+    title: 'Family Tree',
     async draw(host, mine) {
       await live.ready();
       if (now.t && !mine.parts[0] && now.wanted === undefined) now.wanted = null;

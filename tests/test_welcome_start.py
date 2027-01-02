@@ -147,7 +147,7 @@ class GettingThem(Case):
             s.ready()
             b.open(s.address)
             b.js("void (location.hash = '#settings/parts')")
-            b.wait("document.querySelector('#parts .item')?.innerText.includes('an older version is here')")
+            b.wait("document.querySelector('#parts [data-part]')?.innerText.includes('an older version is here')")
             # A button that is there but can't be pressed yet: KinFolio is still putting a part in its place
             press = lambda words, inside="#parts": (b.wait(f"[...document.querySelectorAll('{inside} button')].some(e => e.textContent === '{words}' && !e.disabled)"), b.js(f"void [...document.querySelectorAll('{inside} button')].find(e => e.textContent === '{words}').click()"))  # noqa: E731
             press("Update")
@@ -157,22 +157,22 @@ class GettingThem(Case):
             with self.assertRaises(urllib.error.HTTPError):
                 s.ask("restart")
             press("Stop")
-            b.wait("document.querySelector('#parts .item')?.innerText.includes('Stopped')")
+            b.wait("document.querySelector('#parts [data-part]')?.innerText.includes('Stopped')")
             self.entry(toy())
             press("Update")
             b.click("dialog button.change")
-            b.wait("document.querySelector('#parts .item')?.innerText.includes('ready, after a restart')", 30)
+            b.wait("document.querySelector('#parts [data-part]')?.innerText.includes('ready, after a restart')", 30)
             self.assertLessEqual(b.js("document.getElementById('detail').scrollWidth - document.getElementById('detail').clientWidth"), 0)
             b.js("void (window.before = true)")
             press("Restart now")
             b.wait("!window.before && typeof partsList === 'object'", 40)      # the page has loaded again
-            b.wait("document.querySelector('#parts .item')?.innerText.includes('Version 2.0') && document.querySelector('#parts .item')?.innerText.includes('Back to 1.0')", 40)
+            b.wait("document.querySelector('#parts [data-part]')?.innerText.includes('Version 2.0') && document.querySelector('#parts [data-part]')?.innerText.includes('Back to 1.0')", 40)
             self.assertEqual(self.whole(), "new")
             press("Back to 1.0")
             b.js("void (window.before = true)")
             press("Restart now")
             b.wait("!window.before && typeof partsList === 'object'", 40)      # the page has loaded again
-            b.wait("document.querySelector('#parts .item')?.innerText.includes('Version 1.0')", 40)
+            b.wait("document.querySelector('#parts [data-part]')?.innerText.includes('Version 1.0')", 40)
             self.assertEqual(self.whole(), "old")
             self.assertEqual([p for p in b.problems if "ERR_CONNECTION" not in p and "400" not in p], [])
 

@@ -440,7 +440,7 @@ class Flows(unittest.TestCase):
             b.wait("document.body.innerText.includes('was stopped')", 40)
             self.assertLess(r.ask("status")["counts"]["items"], 60)
             b.press("Go on")
-            b.wait("document.body.innerText.includes('\u201Cfamily\u201D is in')", 90)
+            b.wait("document.body.innerText.includes('The folder is in')", 90)
             self.assertEqual(r.ask("status")["counts"]["items"], 60, "the back of a scan is not one more")
             self.assertEqual(b.problems, [])
 

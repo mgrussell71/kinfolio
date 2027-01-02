@@ -2,7 +2,7 @@
 'use strict';
 (() => {
   let draft = null, focusBack = false;        // what was being typed when a job ended and the page was drawn again
-  const DO = { copy: 'The copy', check: 'The check', repair: 'The repair', merge: 'The merge', rebuild: 'The index', viewer: 'START HERE.html' };
+  const DO = { copy: 'The copy', check: 'The check', repair: 'The repair', merge: 'The merge', rebuild: 'The index', viewer: 'The start page and the Viewer' };
   const damage = (list) => (list || []).map((d) => (typeof d === 'string' ? { file: d } : { file: d.name || d.file || d.path || d.sha, why: d.why || d.path || '' }));
 
   // How a job ended, in a few plain sentences
@@ -11,7 +11,7 @@
     if (j.kind === 'copy') {
       good = !!r.finished; lines.push(good ? `The new copy is complete: ${many(r.files || 0, 'file')}, ${bytesText(r.bytes)}${r.skipped ? `. ${many(r.skipped, 'file')} ${r.skipped === 1 ? 'was' : 'were'} there already` : ''}.` : 'The copy isn\u2019t complete yet. Make it again to the same folder: it goes on where it stopped.');
       if ((r.damaged || []).length) { good = false; bad.push(problemList(damage(r.damaged), `${many(r.damaged.length, 'original')} damaged here, so not copied`)); }
-      bad.push(problemList(r.problems, `${many((r.problems || []).length, 'file')} could not be copied`)); if (good) lines.push(`It is in ${r.folder}. There, Start.cmd works on any Windows PC, and START HERE.html on every computer.`);
+      bad.push(problemList(r.problems, `${many((r.problems || []).length, 'file')} could not be copied`)); if (good) lines.push(`It is in ${r.folder}. There, START HERE says how to open it, on any computer.`);
     } else if (j.kind === 'check') {
       good = !!r.ok; lines.push(good ? `All ${many(r.items || 0, 'item')} are here and ${r.full === false ? 'have the right size' : 'every one was read and is good'}.` : 'Something is wrong on this drive. Repair it from another copy.');
       bad.push(problemList(damage(r.missing), `${many((r.missing || []).length, 'original')} missing`), problemList(damage(r.damaged), `${many((r.damaged || []).length, 'original')} damaged`));
@@ -33,7 +33,7 @@
     } else lines.push(j.kind === 'rebuild' ? `The index is made again, for ${many(r.items || 0, 'item')}.` : `Written, with ${many(r.items || 0, 'item')}.`);
     if (j.state === 'stopped') {      // a merge that was stopped after the merge itself still says what it did
       good = false;
-      if (j.kind === 'merge' && j.result) lines.push('What comes after it was stopped: START HERE.html may be older than the archive.');
+      if (j.kind === 'merge' && j.result) lines.push('What comes after it was stopped: the start page and the Viewer may be older than the archive.');
       else { lines.splice(0, lines.length, j.kind === 'check' ? 'Stopped before the end, so it says nothing about the drive yet.' : 'Stopped. Start it again to go on where it was.'); bad.length = 0; }
     }
     return el('div', { class: `note ${good ? 'ok' : 'warn'}` }, good ? pill('ok', '\u2713', DO[j.kind] || j.name) : pill('warn', '!', DO[j.kind] || j.name), lines.map((l) => el('p', {}, l)), bad, el('div', { class: 'row' }, button('Close', async (e) => { const box = e.target.closest('.note'); await ask('jobs/forget', { id: j.id }); box.remove(); }, 'quiet small')));
@@ -53,7 +53,7 @@
     const folder = await folderDialog('Where should the copy go?', { make: true }); if (!folder) return;
     await dialog('Make a copy', (close) => {
       const name = text('Name', '', { placeholder: 'Omar\u2019s drive' }), holder = text('Who gets it'), where = text('Where it will be');
-      return [el('p', {}, 'Everything goes along: the photos, what is known about them, the program and START HERE.html. The copy is as good as this one.'), el('p', {}, 'To ', el('b', {}, folder), `. It needs about ${bytesText(d.used * 1.3 + d.program)}.`), field('Name of the copy', name), field('Who gets it', holder), field('Where it will be', where),
+      return [el('p', {}, 'Everything goes along: the photos, what is known about them, the program and the Viewer. The copy is as good as this one.'), el('p', {}, 'To ', el('b', {}, folder), `. It needs about ${bytesText(d.used * 1.3 + d.program)}.`), field('Name of the copy', name), field('Who gets it', holder), field('Where it will be', where),
         el('div', { class: 'row' }, button('Make the copy', async () => { await ask('drives/copy', { folder, name: name.value.trim(), holder: holder.value.trim(), where: where.value.trim() }); close(); await live.look(); }, 'change'), button('Cancel', () => close()))];
     });
   }
@@ -85,7 +85,8 @@
           deed('Check', last ? `Last checked ${day(last.finished)}: ${last.ok ? 'all good' : 'something was wrong'}. A full check reads every file; that can take hours on a large drive.` : 'Is every photo still here and unharmed? A full check reads every file; that can take hours on a large drive.', button('Full check', async () => { await ask('drives/check', { full: true }); await live.look(); }), button('Quick check', async () => { await ask('drives/check', { full: false }); await live.look(); }, 'quiet')),
           deed('Repair', 'Puts back what is missing or damaged here, from another copy.', button('Repair from another copy', async () => { const folder = await other(); if (folder && await sure('Repair this drive?', `What is missing or damaged here is taken from ${folder}. What is good stays as it is. What only that drive knows comes along.`, 'Repair')) { await ask('drives/repair', { folder }); await live.look(); } }))),
         el('div', { class: 'cols' }, el('section', {}, el('h2', {}, 'If found, please return to'), el('p', { class: 'muted' }, 'A text file in the root of the drive, for whoever finds it.'), back, el('div', { class: 'row' }, button('Save', async () => { await ask('drives/return', { text: back.value.trim() }); draft = null; d.return_to = back.value.trim(); undoNotice('Written on the drive'); }, 'change'))),
-          el('section', {}, el('h2', {}, 'START HERE.html'), el('p', {}, 'Opens this archive to look at, in any browser on any computer, with nothing to install.'), el('p', {}, v.problem ? v.problem : v.written ? [v.changed ? pill('warn', '!', 'older than the archive') : pill('ok', '\u2713', 'up to date'), ` Written ${day(v.written)}, with ${many(v.items || 0, 'file')}.`] : pill('warn', '!', 'not written yet')), v.path ? el('p', { class: 'path muted' }, v.path) : null, el('div', { class: 'row' }, button(v.written ? 'Write it again' : 'Write it now', async () => { await ask('viewer/write'); await live.look(); }))),
+          el('section', {}, el('h2', {}, 'Start page and Viewer'), el('p', {}, 'For a Mac, Linux, or any computer where KinFolio can\u2019t run. The start page, START HERE, says how to open this drive. The Viewer shows the archive in any browser, to look only.'), v.written ? el('div', { class: 'row' }, button('Open the start page', () => ask('viewer/open', { page: 'start' })), button('Open the Viewer', () => ask('viewer/open', { page: 'viewer' }))) : null,
+            el('p', {}, v.problem ? v.problem : v.written ? [v.changed ? pill('', '\u2013', 'your latest changes aren\u2019t in it yet') : pill('ok', '\u2713', 'up to date'), ` Written ${day(v.written)}, with ${many(v.items || 0, 'file')}. KinFolio keeps them up to date by itself, a few minutes after your last change.`] : pill('warn', '!', 'not written yet')), el('div', { class: 'row' }, button(v.written ? 'Write them again now' : 'Write them now', async () => { await ask('viewer/write'); await live.look(); }, v.written ? 'quiet small' : ''))),
           el('section', {}, el('h2', {}, 'If something looks wrong'), el('p', {}, 'Lists or counts that can\u2019t be right? The index can be made again from what is stored. Nothing is lost by it.'), button('Make the index again', async () => { await ask('drives/rebuild'); await live.look(); }))));
       draft = null; if (focusBack) { focusBack = false; back.focus(); }
       let state = null;

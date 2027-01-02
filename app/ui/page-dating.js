@@ -1,4 +1,4 @@
-// Date photos: photos that belong together, the clues beside them, and the ruler to say when. #dating, #dating?skip=2
+// Date Photos: photos that belong together, the clues beside them, and the ruler to say when. #dating, #dating?skip=2
 'use strict';
 (() => {
   const SEASONS = [['21', 'Spring'], ['22', 'Summer'], ['23', 'Autumn'], ['24', 'Winter']], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -12,11 +12,11 @@
     return way === 'about' ? `${four(from)}~/${four(to)}~` : `${four(from)}/${four(to)}`;
   }
 
-  page('dating', { title: 'Date photos', ruler: true, async draw(host, mine) {
+  page('dating', { title: 'Date Photos', ruler: true, async draw(host, mine) {
     await live.ready();
     const skip = Math.max(0, Number(mine.query.skip) || 0), { total, waiting, undated, stacks: [stack] } = await ask('dating/stacks', { limit: 1, offset: skip }); if (mine.gone) return undefined;
     if (!stack) {
-      host.append(head('Date photos'), total ? nothing(`That was the last one. ${many(waiting, 'photo')} still ${waiting === 1 ? 'waits' : 'wait'}.`, link('From the beginning', 'dating', [], null, 'go'), link('To the chronicle', 'chronicle', [], null, 'small'))
+      host.append(head('Date Photos'), total ? nothing(`That was the last one. ${many(waiting, 'photo')} still ${waiting === 1 ? 'waits' : 'wait'}.`, link('From the beginning', 'dating', [], null, 'go'), link('To the chronicle', 'chronicle', [], null, 'small'))
         : !(live.now.counts || {}).items ? nothing('When there are photos without a date, they wait here, with clues.', link('Add photos', 'add', [], null, 'go'))
         : nothing('Every photo has a date. New photos without one come to this page by themselves.', link('To the chronicle', 'chronicle', [], null, 'go')));
       return undefined;
@@ -80,7 +80,7 @@
 
     const year = (d) => (/^\d{4}/.test(d || '') ? +d.slice(0, 4) : /^\d{3}X/.test(d || '') ? +d.slice(0, 3) * 10 : null);
     ruler.choose((from, to) => { type.value = ''; typed = null; choice = { from: +from, to: +to, way, part: '' }; read(); }, { from: year(stack.guess) });
-    host.append(head('Date photos', `${many(waiting, 'photo')} in ${many(total, 'group')}: ${[undated ? `${undated.toLocaleString()} without a date` : '', waiting > undated ? `${(waiting - undated).toLocaleString()} with only a guess` : ''].filter(Boolean).join(', ')}. The easiest come first.`,
+    host.append(head('Date Photos', `${many(waiting, 'photo')} in ${many(total, 'group')}: ${[undated ? `${undated.toLocaleString()} without a date` : '', waiting > undated ? `${(waiting - undated).toLocaleString()} with only a guess` : ''].filter(Boolean).join(', ')}. The easiest come first.`,
       el('nav', { class: 't-steps', 'aria-label': 'Groups' }, skip ? link('\u2190 The one before', 'dating', [], skip > 1 ? { skip: skip - 1 } : null, 'small') : '', el('span', { class: 'muted small' }, `${(skip + 1).toLocaleString()} of ${total.toLocaleString()}`), next ? link('Skip \u2192', 'dating', [], { skip: skip + 1 }, 'small') : '')),
     el('div', { class: 't-dating' }, el('div', { class: stack.count < 9 ? 't-large' : '' }, el('h2', {}, stack.title), el('p', { class: 'muted small' }, `${many(stack.count, 'photo')} that lay together in one folder`), ticks, g.node),
       el('div', {}, el('section', {}, el('h2', {}, 'When was it?'), says, ways, finer, field('Or type it', type, DATES), warns, el('div', { class: 'row' }, save)), el('section', { 'aria-live': 'polite' }, el('h2', {}, 'Clues'), clueBox))));

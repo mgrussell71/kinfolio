@@ -5,7 +5,7 @@ from kinfolio.web.people import DATES, YEAR, also, brand_new, bring_back, card, 
 
 KINDS = ("place", "event", "group")
 FILTER = {"place": "places", "event": "events", "group": "groups"}
-SAYS = {"place": ("name", "note", "position"), "event": ("name", "note", "date", "place"), "group": ("name", "note", "rule")}
+SAYS = {"place": ("name", "note", "address", "position"), "event": ("name", "note", "date", "place"), "group": ("name", "note", "rule")}
 AT_ONCE = 1000      # photos with a position that are looked through while the page waits
 
 
@@ -41,7 +41,7 @@ def rule_of(k, value, own: str = "") -> dict | None:
         raise CoreError("KinFolio doesn't understand these filters.")
     value = {n: v for n, v in value.items() if v not in (None, "", [], {}) and n != "items"}
     if value.get("home"):
-        raise CoreError("An album can't fill itself with a page of the chronicle. Choose years in Photos and papers, or save these photos as they are now.")
+        raise CoreError("An album can't fill itself with a page of the chronicle. Choose years in Photos and Papers, or save these photos as they are now.")
     if own and own in (value.get("groups") or ()):
         raise CoreError("An album can't fill itself with itself.")
     if not set(value) - {"pairs", "any_person", "sure"}:
@@ -118,7 +118,7 @@ def thing_list(k, ask):
     covers, things = _covers(k, page), []
     for t in page:
         first, last = _between(k, t["id"])
-        things.append({**{n: t.get(n) for n in ("id", "name", "count", "when", "date", "also", "lat", "lon", "radius", "rule", "note", "settle")}, "first": first, "last": last, "cover": covers.get(t["id"])})
+        things.append({**{n: t.get(n) for n in ("id", "name", "count", "when", "date", "also", "lat", "lon", "radius", "rule", "note", "address", "settle")}, "first": first, "last": last, "cover": covers.get(t["id"])})
     return {"things": things, "total": len(found)}
 
 
@@ -135,7 +135,7 @@ def thing_get(k, ask):
     for e in inside["event"]:
         if e["id"] != id_ and e["id"] not in events:
             events[e["id"]] = k.a.db.execute("SELECT name, date FROM entities WHERE id=?", (e["id"],)).fetchone()
-    return {"id": id_, "kind": kind, "name": named(k, id_), "also": names_too(k, id_), "note": data.get("note", {}).get("value"), "date": answers.get("date"),
+    return {"id": id_, "kind": kind, "name": named(k, id_), "also": names_too(k, id_), "note": data.get("note", {}).get("value"), "address": data.get("address", {}).get("value"), "date": answers.get("date"),
             "position": {"lat": lat, "lon": lon, "radius": radius or places.RADIUS} if lat is not None else None, "place": {"id": at, "name": named(k, at)} if at else None,
             "rule": data.get("rule", {}).get("value"), "count": inside["total"], "years": [{"year": y["value"], "count": y["count"]} for y in inside["year"] if y["value"] is not None],
             "undated": sum(y["count"] for y in inside["year"] if y["value"] is None),

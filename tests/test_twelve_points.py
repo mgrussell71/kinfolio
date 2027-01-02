@@ -238,6 +238,7 @@ class TwelvePoints(unittest.TestCase):
         b.go("#places")
         b.press("New place")
         b.fill("Name", "Lake house")
+        b.click("dialog[open] summary")
         b.fill("North", str(lat))
         b.fill("East", str(lon))
         b.press("Save")
@@ -483,7 +484,7 @@ class TwelvePoints(unittest.TestCase):
         b.press("Save")
         self.noticed("Written on the drive")
         self.assertIn("1 Harbour Road, Penhallow", (self.home / "IF FOUND, PLEASE RETURN TO.txt").read_text("utf-8"))
-        b.press("Write it again")
+        b.press("Write them again now")
         self.calm()
         self.assertFalse(r.ask("viewer/state")["changed"])
         self.says("up to date")
@@ -495,11 +496,14 @@ class TwelvePoints(unittest.TestCase):
         self.assertEqual(self.problems + self.b.problems, [])
         place = self.away / "found on a shelf #1"          # moved, and without the program
         place.mkdir()
-        shutil.copy(self.home / "START HERE.html", place)
+        for page in ("START HERE.html", "KinFolio Viewer.html"):
+            shutil.copy(self.home / page, place)
         for part in ("viewer", "archive"):
             shutil.copytree(self.home / part, place / part, ignore=shutil.ignore_patterns("in-use.lock"))
         with Browser() as v:
             v.open((place / "START HERE.html").as_uri())
+            v.wait("document.getElementById('found')?.innerText.includes('1 Harbour Road')")
+            v.click("#viewer a")
             v.wait("document.querySelector('.kinSpot')")
             v.js(f"void (location.hash = '#person/{ida}')")
             v.wait("[...document.querySelectorAll('.chapter .tile img')].some(i => i.naturalWidth > 0)")

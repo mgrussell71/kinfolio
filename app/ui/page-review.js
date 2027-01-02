@@ -9,7 +9,7 @@
     const c = await ask('review/counts'), faces = await ask('faces/state').catch(() => ({})); if (mine.gone) return;
     const settle = Object.values(c.settle).reduce((s, n) => s + n, 0), card = (n, name, words, href, first2) => (n || n === '' ? el('a', { class: `askCard ${first2 ? 'first' : ''}`, href }, el('b', { class: 'big' }, n === '' ? '\u2026' : n.toLocaleString()), el('span', { class: 'name' }, name), el('span', { class: 'muted small' }, words)) : null);
     const groups = card('', 'Offered groups', 'Tag many photos at once', address('groups')), cards = [settle ? card(settle, 'To be settled', 'Two answers: which one is right?', address('review', ['settle']), true) : null, card(c.tree, 'From the newer family tree', 'Yours, or the file?', address('review', ['tree']), true), card(faces.groups, 'Faces without a name', 'Who is this?', address('faces')), card(c.alone, 'Not linked to the family yet', 'How are they related?', address('review', ['alone'])), ...Object.entries(c.suggested).map(([k, n]) => card(n, title(k), (KIND2[k] || ['', ''])[1], k === 'who' ? address('faces', ['check']) : address('review', [k]))), groups].filter(Boolean);
-    host.append(head('To answer', 'KinFolio guesses, you decide. A few at a time is fine: nothing here is urgent.'), el('div', { class: 'askCards' }, cards));
+    host.append(head('To Answer', 'KinFolio guesses, you decide. A few at a time is fine: nothing here is urgent.'), el('div', { class: 'askCards' }, cards));
     ask('groups/offers', { limit: 60 }).then((g) => { if (g.groups.length) groups.querySelector('.big').textContent = g.groups.length >= 60 ? '60+' : g.groups.length; else groups.remove(); if (!host.querySelector('.askCard')) host.append((live.now.counts || {}).items ? nothing('Everything has its answer. Well done!', link('Back to the tree', 'tree', [], null, 'go')) : nothing('When there are photos, what KinFolio guesses about them waits here for your yes or no.', link('Add photos', 'add', [], null, 'go'))); }).catch(() => groups.remove());
   }
 
@@ -38,7 +38,7 @@
       }
       drawBar(); end.replaceChildren(...(seen < total ? [button('Show more', more, 'quiet')] : !left().length ? [nothing('Nothing waits here.', link('What else waits', 'review', [], null, 'go'))] : []));
     }
-    host.append(up(link('To answer', 'review')), head(title(kind), 'Everything that is fairly sure is ticked. Untick what is wrong, then say yes to the rest.'), bar, list, end);
+    host.append(up(link('To Answer', 'review')), head(title(kind), 'Everything that is fairly sure is ticked. Untick what is wrong, then say yes to the rest.'), bar, list, end);
     await more();
   }
 
@@ -49,7 +49,7 @@
       list.append(...got.rows.map((r) => { const node = el('li', { class: 'settleRow' }, about(r), el('div', { class: 'grow' }, el('p', {}, el('b', {}, r.kind === 'words' ? 'Words' : title(r.kind).replace(/s$/, '')), r.kind === 'words' ? ' on ' : ' of ', whose(r)), el('div', { class: 'choicesRow' }, r.choices.map((c) => el('button', { type: 'button', class: 'choice', onclick: act(async () => { await ask('review/settle', { about: r.about, kind: r.kind, key: r.key, value: c.value, no: c.no || undefined }); answered++; node.replaceChildren(el('p', {}, pill('ok', '\u2713', bare(c.says)), el('span', { class: 'muted small' }, ' The wrong one? You can still correct it: '), r.item ? link('Open it', 'item', [r.item.sha]) : whose(r))); live.look(); }) }, el('span', { class: 'says' }, bare(c.says)), el('span', { class: 'muted small' }, [c.by ? `says ${c.by}` : '', day(c.at)].filter(Boolean).join(', '))))))); return node; }));
       end.replaceChildren(...(!shown ? [nothing('Nothing to settle: nobody disagrees.', link('What else waits', 'review', [], null, 'go'))] : got.rows.length === 40 ? [button('Show more', more, 'quiet')] : []));
     }
-    host.append(up(link('To answer', 'review')), head('To be settled', 'Two people said something different. Press the right one. The other stays in the history.'), list, end); await more();
+    host.append(up(link('To Answer', 'review')), head('To be settled', 'Two people said something different. Press the right one. The other stays in the history.'), list, end); await more();
   }
 
   // Everybody without a family link: say how, or that they are no family
@@ -62,7 +62,7 @@
         el('span', { class: 'yesNo' }, button('Say how', async () => { if (await placeDialog(p, again)) again(); }, 'small', { 'aria-label': `Say how ${p.name} is related` }), button('Not family', async () => { const d = await ask('person/outside', { person: p.id }); undoNotice(`${p.name} is a friend or neighbour`, d.batch, again); live.look(); again(); }, 'small', { 'aria-label': `${p.name} is not family` })))));
       end.replaceChildren(...(!got.total ? [nothing('Everybody has a place.', link('What else waits', 'review', [], null, 'go'))] : shown < got.total ? [button('Show more', more, 'quiet')] : []));
     }
-    host.append(up(link('To answer', 'review')), head('Not linked to the family yet', 'They have a name, but no parent, partner, child, brother or sister in the tree. Somebody who is there twice? Open their page and press Correct.'), list, end); await more();
+    host.append(up(link('To Answer', 'review')), head('Not linked to the family yet', 'They have a name, but no parent, partner, child, brother or sister in the tree. Somebody who is there twice? Open their page and press Correct.'), list, end); await more();
   }
 
   // What a newer family tree file left to answer
@@ -72,7 +72,7 @@
     const had = (w) => [w.items ? many(w.items, 'photo or paper', 'photos and papers') : '', w.facts ? 'facts you added or changed' : '', w.relatives ? many(w.relatives, 'relative you linked', 'relatives you linked') : '', w.joined ? `joined with ${w.joined.join(', ')}` : ''].filter(Boolean).join(', ') || 'this is you';
     const who = (p) => el('div', { class: 'grow' }, link(p.name || 'No name', 'person', [p.id], null, 'name'), el('p', { class: 'muted small' }, [yours(p), p.years].filter(Boolean).join(', ')));
     const more = (n, shown) => (n > shown ? el('p', { class: 'muted' }, `The first ${shown} of ${n.toLocaleString()}. The others follow when these are answered.`) : null);
-    host.append(up(link('To answer', 'review')), head('From the newer family tree', 'You did something with these yourself, so KinFolio didn\u2019t change them.'));
+    host.append(up(link('To Answer', 'review')), head('From the newer family tree', 'You did something with these yourself, so KinFolio didn\u2019t change them.'));
     if (!total.left_out && !total.changed) host.append(nothing('All answered.', link('What else waits', 'review', [], null, 'go')));
     if (total.left_out) host.append(el('section', { class: 'plain' }, el('h2', {}, `Not in the file any more (${total.left_out.toLocaleString()})`), total.sure > 1 ? el('div', { class: 'row' }, button(`Join the ${total.sure.toLocaleString()} clear matches`, async () => { if (await sure('Join the clear matches?', 'These have a like name, fitting years and the same parent, partner or child. Each becomes one with the person beside \u201Cprobably\u201D. Their photos and stories go along. You can undo it.', 'Join them')) await answer('They are joined', { do: 'join', all: true })(); })) : null,
       el('ul', { class: 'askRows' }, got.left_out.map((p) => el('li', {}, face(p), el('div', { class: 'grow' }, who(p), el('p', { class: 'small' }, had(p.work)), p.maybe ? el('p', {}, 'Probably ', link(p.maybe.name, 'person', [p.maybe.id]), p.maybe.years ? `, ${p.maybe.years}` : '', ' now') : null),
@@ -82,7 +82,7 @@
   }
 
   page('review', {
-    title: 'To answer',
+    title: 'To Answer',
     async draw(host, mine) { await live.ready(); const kind = mine.parts[0]; if (!kind) await overview(host, mine); else if (kind === 'settle') await settle(host, mine); else if (kind === 'alone') await alone(host, mine); else if (kind === 'tree') await fromFile(host, mine); else await suggestions(host, mine, kind); },
   });
 })();

@@ -8,11 +8,14 @@ import os
 import time
 from pathlib import Path
 
-from kinfolio.core import importer, safe
+from kinfolio.chronicle import SHOWS
+from kinfolio.core import groups, importer, lookalike, safe
 from kinfolio.web import CoreError, call, viewer
+from kinfolio.web.people import slowly
 
 ALL, QUICK = ("alike", "places", "faces", "text"), ("alike", "places")
 LOOK_SECONDS = 2
+NAMED = 300         # of the files that are left out, this many are told by name
 TREE = "(lower(name) LIKE '%.ged' OR lower(name) LIKE '%.gedcom')"
 
 
@@ -55,19 +58,22 @@ def follow(k, then=ALL, finish: str = "") -> dict:
 def look(k, ask):
     """What is in a folder, before anything is added. It never takes long: a very large folder is counted only partly."""
     folder, end = for_adding(k, ask.need("folder")), time.monotonic() + LOOK_SECONDS
-    answer = {"folder": str(folder), "name": importer.name_of(folder), "files": 0, "bytes": 0, "by_type": {}, "trees": 0, "other": 0, "more": False,
+    answer = {"folder": str(folder), "name": importer.name_of(folder), "files": 0, "bytes": 0, "by_type": {}, "trees": 0, "other": 0, "left": [], "more": False,
               "kinfolio": safe.exists(folder / "archive" / "archive.json")}
-    for path, stat, _ in importer.walk(folder):
+    for path, stat, problem in importer.walk(folder):
+        why = problem if not stat else importer.why_left(path, stat.st_size)
+        if why:
+            answer["other"] += 1
+            if len(answer["left"]) < NAMED:
+                answer["left"].append({"name": path.relative_to(folder).as_posix(), "why": why})
         if stat:
             type_ = importer.type_of(path.name)
             answer["files"] += 1
             answer["bytes"] += stat.st_size
             if path.suffix.lower() in importer.TREES:
                 answer["trees"] += 1
-            elif type_:
+            elif not why:
                 answer["by_type"][type_] = answer["by_type"].get(type_, 0) + 1
-            else:
-                answer["other"] += 1
         if time.monotonic() > end:
             answer["more"] = True
             break
@@ -117,3 +123,53 @@ def _imports(a) -> list[dict]:
         at, by = said.get(id_, (None, None))
         found.append({"id": id_, "name": name, "by": by, "at": at, "files": report.get("files"), "added": sum(by_type.values()), "known": report.get("known"), "left": report.get("left"), "by_type": by_type})
     return sorted(found, key=lambda i: (i["at"] or "", i["id"]), reverse=True)
+
+
+# ---- what is still to do about what was added ------------------------------------------------------------------------------------------
+
+LEFT, MANY = ("faces", "dates", "events", "alike"), 12       # only the last 12 imports are looked at
+
+
+@call("import/todo")
+def todo(k, ask):
+    """For the last imports that have anything left to do. Counted from what is known now, so the counts go down by themselves, for whoever does it, and wherever."""
+    done = k.settings.get("todo_done")
+    done = done if isinstance(done, dict) else {}
+    last = [i for i in k.keep("imports", lambda: _imports(k.a)) if i["added"]][:MANY]
+    counts, found = slowly(k, "todo", lambda: _left(k.a, [i["id"] for i in last])), []
+    for i in last:
+        left = {n: c for n, c in counts.get(i["id"], {}).items() if c and n not in done.get(i["id"], ())}
+        if left and len(found) < 3:
+            found.append({"id": i["id"], "at": i["at"], "added": i["added"], "left": left})
+    return {"imports": found}
+
+
+def _left(a, imports: list[str]) -> dict[str, dict]:
+    """For each import. faces: without a name; dates: photos and videos without a date; events: groups that look like one event, where nobody said an event yet;
+    alike: sets of look-alikes, until each of them has a person, place or event."""
+    db, found = a.db, {}
+    said = lambda kinds: {i for i, in db.execute(f"SELECT DISTINCT item FROM links WHERE kind IN ({kinds}) AND rank>=4")}  # noqa: E731
+    events, any_ = said("'event'"), said("'event','person','place'")
+    runs, sets, item = [r for r in groups._runs(a) if len(r) >= 4 and not any(x[0] in events for x in r)], lookalike.groups(a), {}
+    for start in range(0, len(those := [s for g in sets for s in g]), 500):
+        part = those[start:start + 500]
+        item.update(db.execute(f"SELECT sha, item FROM items WHERE sha IN ({','.join('?' * len(part))})", part))
+    sets = [g for g in sets if any(item.get(s) not in any_ for s in g)]
+    for import_ in imports:
+        mine = {s for s, in db.execute("SELECT sha FROM items WHERE import=?", (import_,))}
+        found[import_] = {"faces": db.execute("SELECT count(*) FROM faces f JOIN items i ON i.item=f.item WHERE f.who IS NULL AND i.import=?", (import_,)).fetchone()[0],
+                          "dates": db.execute(f"SELECT count(*) FROM items i WHERE import=? AND d0 IS NULL AND type IN ('photo','video') AND {SHOWS}", (import_,)).fetchone()[0],
+                          "events": sum(any(r[1] in mine for r in run) for run in runs), "alike": sum(any(s in mine for s in g) for g in sets)}
+    return found
+
+
+@call("import/done")
+def todo_done(k, ask):
+    """Somebody says that this is done, or not worth doing: it is not offered again."""
+    import_, what = ask.need("import"), ask.need("what")
+    if what not in LEFT:
+        raise CoreError("There is no such thing to do.")
+    done = k.settings.get("todo_done")
+    done = dict(done) if isinstance(done, dict) else {}
+    done[import_] = sorted({*done.get(import_, ()), what})
+    k.settings.set(todo_done=done)

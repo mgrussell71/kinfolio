@@ -53,13 +53,14 @@ class Look(unittest.TestCase):
             self.assertNotRegex(file.read_text("utf-8"), r"[ {]style: ['\"`]|<[^>]* style=|innerHTML|setAttribute\('style'", f"{file.name}: the server's rules forbid it; use e.style.x and el()")
 
     def test_start_here_has_the_same_colours_and_sizes_and_needs_nothing(self):
-        css, page, script = ((VIEWER / n).read_text("utf-8") for n in ("viewer.css", "start.html", "viewer.js"))
+        css, page, script = ((VIEWER / n).read_text("utf-8") for n in ("viewer.css", "view.html", "viewer.js"))
+        start = (VIEWER / "start.html").read_text("utf-8") + (VIEWER / "start.js").read_text("utf-8")
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}(?=[;\s,)])", css), [])
         self.assertEqual(re.findall(r"font(?:-size)?: (?:\d+ )?[\d.]+px", css), [])
         for used in set(re.findall(r"var\(--([a-z-]+)", css)):
             self.assertRegex(css + CSS, rf"--{used}\s*:", used)
         self.assertEqual(sorted(re.findall(r"--([a-z-]+): var\(--l-\1\)", css)), sorted(re.findall(r"--([a-z-]+): var\(--d-\1\)", css)))
-        self.assertNotRegex(page + script, r"innerHTML|https?://(?!www\.w3\.org/2000/svg)|fetch\(|XMLHttp")
+        self.assertNotRegex(page + script + start, r"innerHTML|https?://(?!www\.w3\.org/2000/svg)|fetch\(|XMLHttp")
         self.assertIn("<noscript>", page)
 
     def test_every_id_exists_and_nothing_from_outside(self):

@@ -1,4 +1,4 @@
-// The keys 1 to 9, each with a tag, for Photos and papers and wherever items are ticked. DESIGN.md section 3.
+// Quick tags: the keys 1 to 9, each with a tag, for Photos and Papers and wherever items are ticked. DESIGN.md section 3.
 //   const rack = rackBar({ grid: g, after(done) {...} });  host.append(rack.node);  return rack.off      on leaving the page
 //   rack.look(items)     puts the small numbers on their pictures: which keys' tags they have
 //   rack.at()            something else is ticked or in focus
@@ -22,7 +22,9 @@ const rackBar = (() => {
 
   return function rackBar({ grid: g, item, after = () => {} }) {
     let rack = Array(9).fill(null), line = Promise.resolve(); const has = new Map();
-    const row = el('div', { class: 'f-keys', role: 'group', 'aria-label': 'The keys 1 to 9' }), says = el('span', { class: 'hint f-on', role: 'status' }), node = el('details', { class: 'f-rack', open: prefs.get('rackOpen', innerWidth > 700 ? 1 : 0) == 1, ontoggle: () => prefs.set('rackOpen', node.open ? 1 : 0) }, el('summary', {}, 'Keys 1 to 9'), says, row);
+    const row = el('div', { class: 'f-keys', role: 'group', 'aria-label': 'The keys 1 to 9' }), says = el('span', { class: 'hint f-on', role: 'status' }), box = el('details', { class: 'f-rack', open: prefs.get('rackOpen', innerWidth > 700 ? 1 : 0) == 1, ontoggle: () => prefs.set('rackOpen', box.open ? 1 : 0) }, el('summary', {}, 'Quick tags'), says, row), node = el('div', { class: 'f-quick' });
+    // Until somebody wants them: one line, and the keys do nothing
+    const start = el('p', { class: 'row tight f-start' }, el('span', {}, 'Tag faster with the number keys'), button('Set up', async () => { rack = (await ask('rack/start')).rack; prefs.set('rackOpen', 1); box.open = true; node.replaceChildren(box); await look(); const k = row.querySelector('button'); if (k) k.focus({ preventScroll: true }); }, 'small', { title: 'Nine keys, each with a person, place, event, album or date. KinFolio fills in what you use most; you can change each of them.' }));
     const one = () => (item ? item() : g.count ? null : g.at), shas = () => (item ? [item()] : g.loaded.map((i) => i.sha));
 
     function draw() {
@@ -71,10 +73,10 @@ const rackBar = (() => {
     const undo = () => { line = line.then(async () => { const d = done.pop(); if (!d) return; await undoBatch(d.batch); undoNotice(`Undone: ${d.label}, ${many(d.choice.items ? d.choice.items.length : 0, 'item')}${done.length ? '. Ctrl+Z once more takes back the one before' : ''}`.replace(', 0 items', '')); await seen(d.choice); }).catch((e) => banner(e.message)); };
 
     let off_ = false; const quiet = () => document.querySelector('dialog[open]') || tourAt >= 0;
-    const stop = keys((e) => { if (/^[1-9]$/.test(e.key) && !e.repeat && !e.shiftKey && node.open) { e.preventDefault(); press(Number(e.key) - 1); } });
+    const stop = keys((e) => { if (/^[1-9]$/.test(e.key) && !e.repeat && !e.shiftKey && box.isConnected && box.open) { e.preventDefault(); press(Number(e.key) - 1); } });
     const z = (e) => { if (e.key.toLowerCase() === 'z' && e.ctrlKey && !e.shiftKey && !e.altKey && !quiet() && done.length && !e.target.closest('textarea, select, input:not([type=checkbox], [type=radio])')) { e.preventDefault(); undo(); } };
     document.addEventListener('keydown', z);
-    ask('rack/list').then((got) => { rack = got.rack; draw(); return look(); }).catch((e) => banner(e.message)); draw();
+    ask('rack/list').then((got) => { rack = got.rack; node.replaceChildren(got.ready ? box : start); draw(); return look(); }).catch((e) => banner(e.message)); draw();
     return { node, look: (items) => look(items).catch((e) => banner(e.message)), at: draw, off() { off_ = true; stop(); document.removeEventListener('keydown', z); } };
   };
 })();

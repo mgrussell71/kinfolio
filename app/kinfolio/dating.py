@@ -29,7 +29,7 @@ def stacks(a, limit: int = 20, offset: int = 0) -> dict:
     answer = []
     for folder, d0, d1, date, _, sure, tool in found[offset:offset + limit]:
         those = [s for s, in a.db.execute(f"SELECT i.sha FROM items i WHERE {WAITS} AND i.folder=? AND i.d0 IS ? AND i.d1 IS ? ORDER BY i.nth, i.item LIMIT ?", (folder, d0, d1, MOST))]
-        answer.append({"key": f"{folder}|{date or ''}", "title": folder.split("/")[-1] or folder, "folder": folder, "count": len(those), "guess": date, "when": edtf.words(date), "sure": sure,
+        answer.append({"key": f"{folder}|{date or ''}", "title": "Photos that lay together" if written.says_nothing(folder) else folder.split("/")[-1] or folder, "folder": folder, "count": len(those), "guess": date, "when": edtf.words(date), "sure": sure,
                        "from": source(tool), "cover": those[::max(1, len(those) // 6)][:6], "choice": {"items": those}})
     return {"total": len(found), "waiting": sum(f[4] for f in found), "undated": sum(f[4] for f in found if f[1] is None), "stacks": answer}
 

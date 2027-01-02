@@ -417,7 +417,7 @@ class Index:
             date = data.get("date" if about.startswith("e-") else "born", {}).get("value")
             d0, d1, sort = edtf.span(date) if edtf.valid(date) else (None, None, NOWHERE * 10**6)
             spot = data.get("position", {}).get("value") or {}
-            rows.append((about, "" if gone else str(is_["value"]), name, " " + " ".join(fold(x) for x in [name, *also]), same or about,
+            rows.append((about, "" if gone else str(is_["value"]), name, " " + " ".join(fold(x) for x in [name, *also, *([str(data["address"].get("value") or "")] if "address" in data else [])]), same or about,
                          json.dumps(data, ensure_ascii=False), date, d0, d1, sort, spot.get("lat"), spot.get("lon"), spot.get("radius"), settle))
             if which is not None:
                 db.execute("DELETE FROM review WHERE about=?", (about,))

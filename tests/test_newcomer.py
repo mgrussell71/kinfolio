@@ -63,6 +63,7 @@ class Newcomer(unittest.TestCase):
 
     def test_enter_never_makes_a_person_of_an_event(self):
         b, r = self.browser, self.rig
+        r.ask("rack/set", number=1, change=None)
         self.go("#find", "document.querySelector('[data-key=k0]') && document.querySelector('.tile') && document.querySelector('.facet')")
         b.press_found("document.querySelector('[data-key=k0]')")
         b.wait("document.querySelector('dialog[open] input')")
