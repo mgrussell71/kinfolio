@@ -61,7 +61,7 @@ assert job.state == "done" and report["added"] == 61 and report["known"] == 3
 - **A full drive** ends any job as failed, with a sentence that says so. Nothing is half written, and starting the same thing again goes on. Outside a job it is an `OSError` (nothing was
   saved) or a `sqlite3.OperationalError` (it is saved, only the index has no room; it catches up at the next change or opening). `safe.is_full(problem)` is True for both.
 - `problems`: `[{file, why}]`, why in plain words: files that could not be read, and videos that are kept but can't be shown. `known`: exact duplicates, skipped; if the original is missing on
-  this drive, it is put back. `trees`: item IDs of GEDCOM files: ask whether to bring them in.
+  this drive, it is put back. `trees`: item IDs of family tree files: ask whether to bring them in.
 - `then=("alike", "places", "faces", "text")` is the work after the files are in. Leave parts out and start them later with `importer.follow_up(job, a, then=("faces",))`.
 - One file: `sha = importer.add_file(a, path, by="Ruth")`.
 - **Any function with `job` first** works in `Job().start(function, a, ...)`, or directly with `None` in place of the job.

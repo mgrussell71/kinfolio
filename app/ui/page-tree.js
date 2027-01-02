@@ -231,7 +231,7 @@
     const way = (glyph, title, words, act) => el('div', { class: 'way' }, el('span', { class: 'face', 'aria-hidden': 'true' }, glyph), el('h2', {}, title), el('p', {}, words), act);
     host.append(el('div', { class: 'welcome' }, el('h1', {}, 'Your family starts here'), el('p', { class: 'lead' }, c.items ? `There are ${many(c.items, 'photo or paper', 'photos and papers')} on this drive already${faces && faces.unnamed ? `, with ${many(faces.unnamed, 'face')} waiting for a name` : ''}.` : 'Three ways to begin. The order doesn\u2019t matter: each one makes the others easier.'),
       el('div', { class: 'ways' }, way('1', 'Start with me', 'Say who you are, then add your parents right on the tree.', button('Start with me', () => whoDialog(true), 'change')),
-        way('2', 'Bring in a family tree', 'A GEDCOM file (.ged) from another program or website. Add the folder it is in.', link('Bring in a family tree', 'add', [], null, 'go')),
+        way('2', 'Bring in a family tree', 'A file from RootsMagic (.rmtree), with its pictures, or a GEDCOM file (.ged) from another program or website.', link('Bring in a family tree', 'add', [], null, 'go')),
         way('3', c.items ? 'Name the faces' : 'Add photos', c.items ? 'Give a face a name, and that person is in the family from then on.' : 'Pick a folder. KinFolio copies the photos, videos and papers, and finds the faces.', c.items ? link('Name the faces', 'faces', [], null, 'go') : link('Add photos', 'add', [], null, 'go')))));
   }
 

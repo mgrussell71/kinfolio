@@ -230,7 +230,7 @@ An answer of `{}` below means `{"ok": true}`.
 | `jobs/list` | | `{"jobs": [{"id", "kind", "page", "name", "state", "text", "done", "total", "seconds", "seconds_left", "result", "error"}], "version"}`. `state`: waiting, running, stopping, stopped, done, failed |
 | `jobs/stop` | `id` | `{}` |
 | `jobs/forget` | `id` (one that ended) | `{}` |
-| `folders/list` | `path`, or nothing for the drives and usual places | `{"path", "parent": path or "" or null, "folders": [{"name", "path"}], "files": 12, "archive": true}`. `archive`: this is a KinFolio |
+| `folders/list` | `path`, or nothing for the drives and usual places; `trees` | `{"path", "parent": path or "" or null, "folders": [{"name", "path"}], "files": 12, "trees": [{"name", "path"}], "archive": true}`. `trees`: the family tree files there, when asked for. `archive`: this is a KinFolio |
 | `folders/new` | `path`, `name` | `{"path"}` |
 
 ### Pictures and files: `media.py`
@@ -308,6 +308,8 @@ An answer of `{}` below means `{"ok": true}`.
 | `tree/relation` | `person`, `to` (or: you) | `{"word": "mother", "sentence": "Ida Vale is your mother", "blood": true, "path": [{"id", "name"}]}`. `word` null when nothing connects them |
 | `tree/files` | | `{"trees": [{"sha", "name", "added", "brought": when or null, "people": 25, "families": 9}]}`: family tree files in the archive, and whether they were brought in. Also `problem`: a sentence when a file can't be read (then `people` and `families` are null) |
 | `tree/bring` | `sha`, `into` | job, kind `tree`. Result of `gedcom.bring_in`. Who isn't in a newer file is dropped, unless people worked on them. `into`: the tree this file replaces |
+| `tree/open` | `path`, `media`, `into` | the answer of `tree/look` for a file on this PC (.ged, .gedcom or .rmtree), and `name`, `path`, `media`: null, or `{"files", "found", "people", "bytes", "missing": [names]}`. `media` in the question: the folder the pictures are in, when they aren't beside the file. Nothing is changed |
+| `tree/take` | `path`, `media`, `into` | job, kind `tree`: copies the file and the pictures it names, then brings in the tree and links them, in one step to undo. The result of `gedcom.bring_in`, and `media`: null, or `{"files", "added", "linked", "missing", "problems"}` |
 | `tree/look` | `sha`, `into` | the same answer, and `before`: how many people the tree has now. Nothing is changed |
 | `tree/asks` | `limit`, `offset` | `{"left_out": [card + {"work", "maybe": card or null}], "changed": [{"person": card, "about", "kind", "label", "value", "file", "mine"}], "total": {"left_out", "sure", "changed"}}` |
 | `tree/answer` | `do`, `person`, `kind`, `with`, `all` | `{"batch", "answered"}`. `do`: join, keep or drop; mine or file |

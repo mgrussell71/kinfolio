@@ -18,6 +18,7 @@ _MONTH = re.compile(r"(?<!\d)(1[89]\d\d|20\d\d)[-_.](0[1-9]|1[0-2])(?![\d])")
 _DECADE = re.compile(r"(?<!\d)(1[89]\d|20\d)0'?s\b", re.I)
 _YEARS = re.compile(r"(?<!\d)(1[89]\d\d|20\d\d)\s*[-–]\s*(1[89]\d\d|20\d\d)(?!\d)")
 _YEAR = re.compile(r"(?<![\d.,x])(1[89]\d\d|20\d\d)(?![\d.,]?\d|x\d|p\b|px)")
+_SCANNED = re.compile(r"scan(?:ned)?[^a-z]*(?:199[5-9]|20\d\d)", re.I)      # Scan_20250220: the day of scanning
 _IDLE = re.compile(r"^(olympus digital camera|sony dsc|minolta digital camera|kodak digital still camera|dcim|untitled|default|samsung|dji.*|img[_ -]?\d+|charset=.*)?$", re.I)
 FACTORY = {(1970, 1, 1), (1980, 1, 1), (1990, 1, 1), (2000, 1, 1), (2001, 1, 1), (2002, 1, 1), (1904, 1, 1), (2002, 12, 8)}  # a clock that was never set
 
@@ -72,7 +73,7 @@ def dates(meta: dict, name: str, folder: str) -> list[dict]:
         note = "the camera's clock looks as if it was never set" if unset else "from the camera"
         found.append({"value": value, "tool": "camera", "sure": 0.2 if unset else 0.95 if tag == "QuickTime:CreateDate" else None, "note": note})
         break
-    if clue := in_text(PurePath(name).stem):
+    if not _SCANNED.match(name) and (clue := in_text(PurePath(name).stem)):
         found.append({"value": clue[0], "tool": "file-name", "sure": clue[1], "note": f"from the file name {name}"})
     for part in reversed(PurePath(folder).parts):
         if clue := in_text(part):

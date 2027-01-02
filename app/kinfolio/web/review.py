@@ -5,7 +5,7 @@ from kinfolio.web import CoreError, call
 from kinfolio.web.items import says
 from kinfolio.web.people import DATES, change, learn, named, page_of, rows, shown
 
-FROM = {"faces": "looks like faces that have this name", "gps": "from the position in the file", "gedcom": "from the family tree file", "folder-name": "from the name of the folder",
+FROM = {"faces": "looks like faces that have this name", "gps": "from the position in the file", "gedcom": "from the family tree file", "rootsmagic": "from the family tree file", "folder-name": "from the name of the folder",
         "file-name": "from the name of the file", "text": "read by a tool", "handwriting": "read by a tool, a draft", "describe": "described by a tool", "speech": "written down by a tool"}
 
 

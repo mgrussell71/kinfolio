@@ -183,7 +183,7 @@ function faceDialog(i, f) {
       }
 
       // ---- what is written on it
-      const paper = el(paperish ? 'div' : 'details', { class: 'paper' }), treeFile = () => /\.(ged|gedcom)$/i.test(i.name); let paperThere = null;
+      const paper = el(paperish ? 'div' : 'details', { class: 'paper' }), treeFile = () => /\.(ged|gedcom|rmtree)$/i.test(i.name); let paperThere = null;
       async function loadPaper() {
         const p = await ask('paper/get', { sha }); if (mine.gone) return; paperThere = p; const a = p.text, heard = i.type === 'video' || i.type === 'sound';
         const area = el('textarea', { class: 'prose', rows: paperish ? 14 : 7, 'aria-label': heard ? 'What is said in it' : 'What is written on it' }, a ? a.value : p.own || ''), kept = drafts.box(`text/${sha}`, area, 'What you typed'), draft = a && a.status !== 'confirmed' && a.status !== 'stated';

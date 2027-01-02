@@ -25,7 +25,7 @@ WORDS = {"who": "the name of a face", "person": "who it is", "born": "born", "di
          "found": "also found as", "searched": "looked at", "enhanced": "improved version", "report": "the result", "outside": "friend of the family", "words": "the words on the first page"}
 NEW = {"p": "person", "l": "place", "e": "event", "g": "album", "m": "import", "c": "copy", "t": "family tree"}
 TOOLS = (("faces/match", "Suggested names for faces"), ("faces/", "Found faces"), ("camera", "Dates from cameras"), ("file-name", "Dates from file names"), ("folder-name", "Dates from folder names"), ("gps", "Places from cameras"), ("file", "Words from inside files"),
-         ("import", "Put files together"), ("gedcom", "From family tree files"), ("scenes", "Looked for what belongs together"))
+         ("import", "Put files together"), ("gedcom", "From family tree files"), ("rootsmagic", "From family tree files"), ("scenes", "Looked for what belongs together"))
 GROUP = """CASE WHEN about>='b-' AND about<'b.' THEN 'u|'||id WHEN batch IS NOT NULL THEN 'b|'||batch WHEN kind='item' THEN 'm|'||coalesce(json_extract(value,'$.import'),'')
     WHEN about>='m-' AND about<'m.' THEN 'm|'||about WHEN by IS NULL THEN 't|'||substr(at,1,10)||'|'||coalesce(tool,'') ELSE 's|'||substr(at,1,16)||'|'||about||'|'||by END"""
 

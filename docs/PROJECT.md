@@ -66,7 +66,7 @@ browsed, added to, copied and merged without the internet, for generations.
 ## Build order
 **First version,** in steps that are each tried with real photos:
 1. **Add and browse:** photos, videos and documents, from the drive.
-2. **People:** family tree (GEDCOM), faces, browsing by person.
+2. **People:** family tree (GEDCOM, or RootsMagic with its pictures and papers), faces, browsing by person.
 3. **Dates, places and events:** groups and bulk tagging, places from GPS, combined filters.
 4. **Documents:** text from print, typed or corrected transcripts, word search, and handwriting drafts, with the model
    chosen by trying a few on about 20 pages.

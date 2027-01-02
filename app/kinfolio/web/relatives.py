@@ -1,6 +1,11 @@
 """The family tree: the people around someone, the list of everybody, and family tree files."""
-from kinfolio.core import edtf, family, gedcom, safe, search
+import hashlib
+import os
+from pathlib import Path
+
+from kinfolio.core import edtf, family, gedcom, importer, rootsmagic, safe, search
 from kinfolio.web import CoreError, call
+from kinfolio.web.importing import ALL, QUICK, a_folder, follow
 from kinfolio.web.people import DATES, card, change, fact_value, learn, named, new_person, page_of, subject, text_of
 
 MOST = 160   # people drawn at once
@@ -143,7 +148,7 @@ def _inside(a, sha: str) -> dict:
 @call("tree/files")
 def tree_files(k, ask):
     """The family tree files among the items, the newest first, and when each was brought in."""
-    found = k.a.db.execute("SELECT sha, name, added FROM items WHERE type='document' AND (name LIKE '%.ged' OR name LIKE '%.gedcom') ORDER BY added DESC, item DESC").fetchall()
+    found = k.a.db.execute("SELECT sha, name, added FROM items WHERE type='document' AND (name LIKE '%.ged' OR name LIKE '%.gedcom' OR name LIKE '%.rmtree') ORDER BY added DESC, item DESC").fetchall()
     trees = []
     for sha, name, added in found:
         brought = k.a.answer(sha, "searched", gedcom.TOOL)
@@ -161,7 +166,7 @@ def tree_bring(k, ask):
 
     def bring(job):
         job.say("Reading the family tree")
-        return gedcom.bring_in(a, sha, by=by, me=me, into=into)
+        return gedcom.bring_in(a, sha, by=by, me=me, into=into, media=_here(a, sha))
     return k.jobs.add("Bringing in the family tree", bring, kind="tree", page="#tree", doing="bringing in a family tree")
 
 
@@ -169,8 +174,73 @@ def tree_bring(k, ask):
 def tree_look(k, ask):
     """What tree/bring would do with this file. Nothing is changed."""
     found = gedcom.bring_in(k.a, ask.need("sha"), by=k.by, me=k.me, into=ask.get("into") or None, look=True)
-    now = k.a.db.execute("SELECT count(*) FROM entities WHERE type='person' AND data LIKE ?", (f'%"gedcom:{found["tree"]}"%',)).fetchone()[0]
-    return {**found, "before": now}
+    return {**found, "before": _had(k.a, found["tree"])}
+
+
+def _had(a, tree: str) -> int:
+    return a.db.execute("SELECT count(*) FROM entities WHERE type='person' AND data LIKE ?", (f'%"gedcom:{tree}"%',)).fetchone()[0]
+
+
+def _here(a, sha: str) -> list | None:
+    """The pictures of a RootsMagic file that was added with its whole folder: they are in the archive already."""
+    if not a.item(sha)["name"].lower().endswith(rootsmagic.SUFFIX):
+        return None
+    with open(safe.long(a.original(sha)), "rb") as file:
+        found = gedcom.here(a, gedcom.read(file.read())["media"])
+    return found if any(found) else None
+
+
+def _from_pc(ask) -> tuple[Path, bytes, dict, list]:
+    """A family tree file on this PC: (where, what is in it, the tree, where each of its pictures is)."""
+    path = Path(str(ask.need("path")).strip().strip('"').strip())
+    if not path.is_absolute() or path.suffix.lower() not in importer.TREES:
+        raise CoreError("Choose a family tree file: its name ends with .ged, .gedcom or .rmtree.")
+    if not os.path.isfile(safe.long(path)):
+        raise CoreError(f"There is no file {path}. Is the drive connected?")
+    if rootsmagic.busy(path):
+        raise CoreError("RootsMagic still has this tree open. Close RootsMagic first, then choose the file again.")
+    try:
+        with open(safe.long(path), "rb") as file:
+            data = file.read()
+    except OSError as problem:
+        raise CoreError(f"KinFolio can't read that file: {problem.strerror or problem}.") from None
+    tree, folder = gedcom.read(data), a_folder(ask.get("media")) if ask.get("media") else None
+    return path, data, tree, rootsmagic.where(path, tree.get("media", []), folder)
+
+
+@call("tree/open")
+def tree_open(k, ask):
+    """What tree/take would do with a family tree file on this PC. Nothing is changed, and nothing is copied yet."""
+    path, data, tree, at = _from_pc(ask)
+    found = gedcom.bring_in(k.a, hashlib.sha256(data).hexdigest(), by=k.by, me=k.me, into=ask.get("into") or None, look=True, data=data)
+    there = {p for p in at if p}
+    media = {"files": len(at), "found": sum(p is not None for p in at), "people": len({x for m in tree["media"] for x in m["people"]}), "bytes": sum(os.path.getsize(safe.long(p)) for p in there),
+             "missing": [m["file"] for m, p in zip(tree["media"], at) if not p][:300]} if at else None
+    return {**found, "before": _had(k.a, found["tree"]), "path": str(path), "name": path.name, "media": media}
+
+
+@call("tree/take")
+def tree_take(k, ask):
+    """Bring in a family tree file from this PC, with the pictures and papers it names. The files come first; the tree and who they are about are written together, in one step."""
+    path, _, tree, at = _from_pc(ask)
+    a, by, me, into, media = k.a, k.by, k.me, ask.get("into") or None, tree.get("media", [])
+
+    def take(job):
+        report, ids_ = None, {}
+        if any(at):
+            try:
+                ids_, report = importer.add_files(job, a, [p for p in at if p], by=by, name=f"Pictures and papers of {path.stem}", coded={p for m, p in zip(media, at) if p and m["coded"]})
+            except InterruptedError:
+                follow(k, QUICK)        # what was copied stays. Choosing the same file again goes on
+                raise
+        job.say("Bringing in the family tree")
+        sha = importer.add_file(a, path, by=by)
+        done = gedcom.bring_in(a, sha, by=by, me=me, into=into, media=[ids_.get(p) for p in at] if at else None)
+        if report:
+            follow(k, ALL)
+        return {**done, "media": {"files": len(at), "added": report["added"] if report else 0, "linked": done["linked"], "missing": [m["file"] for m, p in zip(media, at) if not p][:300],
+                                  "problems": report["problems"] if report else []} if at else None}
+    return k.jobs.add("Bringing in the family tree", take, kind="tree", page="#add", doing="bringing in a family tree")
 
 
 SAYS = {"name": "Name", "given": "First names", "family_name": "Family name", "sex": "Sex", "born": "Born", "born_place": "Born in", "died": "Died", "died_place": "Died in", "note": "Note"}

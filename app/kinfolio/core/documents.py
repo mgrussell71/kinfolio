@@ -17,7 +17,7 @@ from kinfolio.core import picture, safe
 from kinfolio.core.later import Image, ImageDraw, ImageFont
 
 PLAIN = {".txt", ".md", ".csv", ".log", ".ged", ".gedcom", ".vcf", ".srt"}
-DOCUMENTS = PLAIN | {".pdf", ".rtf", ".html", ".htm", ".docx", ".odt", ".doc", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp", ".eml", ".wps", ".wpd", ".pages"}
+DOCUMENTS = PLAIN | {".pdf", ".rtf", ".html", ".htm", ".docx", ".odt", ".doc", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp", ".eml", ".wps", ".wpd", ".pages", ".rmtree"}
 MOST = 2_000_000  # letters of text kept from one document
 
 
@@ -38,7 +38,7 @@ def text(path) -> tuple[str, int]:
     with open(safe.long(path), "rb") as file:
         data = file.read(300 * 1024 * 1024)
     try:
-        if suffix in (".ged", ".gedcom"):
+        if suffix in (".ged", ".gedcom", ".rmtree"):
             return "", 0
         if suffix in PLAIN:
             return decode(data)[:MOST], 0

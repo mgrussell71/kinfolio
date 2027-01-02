@@ -127,7 +127,7 @@ const KIND = { photo: ['\u25A3', 'Photo'], video: ['\u25B6', 'Video'], sound: ['
 const many = (n, one, more) => `${n.toLocaleString()} ${n === 1 ? one : more || `${one}s`}`;
 const day = (at) => (at ? new Date(/^\d{4}-\d\d-\d\d$/.test(at) ? `${at}T12:00` : at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 // Where an answer comes from: "Ruth said so on 3 May 2026", "from the folder name 1978-07"
-const TOOL = { 'folder-name': 'from the folder name', 'file-name': 'from the file name', faces: 'looks like it', gedcom: 'from the family tree file', gps: 'from the position', exif: 'from the camera', describe: 'described by a tool' };
+const TOOL = { 'folder-name': 'from the folder name', 'file-name': 'from the file name', faces: 'looks like it', gedcom: 'from the family tree file', rootsmagic: 'from the family tree file', gps: 'from the position', exif: 'from the camera', describe: 'described by a tool' };
 const source = (a) => (!a ? '' : a.by ? `${a.by} said so${a.at ? `, ${day(a.at)}` : ''}` : a.note && a.note !== 'draft' ? a.note : TOOL[a.tool] || TOOL[(a.tool || '').split('/')[0]] || (a.status === 'stated' ? 'from the file itself' : a.tool ? `from the tool ${a.tool}` : ''));
 const percent = (sure) => (sure == null ? '' : `${Math.round(sure * 100)}% sure`);
 const her = (p) => (p.me ? 'your' : p.sex === 'F' ? 'her' : p.sex === 'M' ? 'his' : 'their'), them = (p) => (p.me ? 'you' : p.sex === 'F' ? 'her' : p.sex === 'M' ? 'him' : 'them');
@@ -242,25 +242,26 @@ function dialog(title, body, cls) {
 const sure = (title, text, yes, cls = 'change') => dialog(title, (close) => [el('p', {}, text), el('div', { class: 'row' }, button(yes, () => close(true), cls), button('Cancel', () => close(false)))]);
 
 // Choose a folder on this PC. Returns its path, or undefined.  folderDialog('Which folder?', { archive: true, make: true })
-// archive: only a folder that holds a KinFolio can be chosen. make: a new folder can be made.
-function folderDialog(title, { archive, make, start } = {}) {
+// archive: only a folder that holds a KinFolio can be chosen. make: a new folder can be made. trees: a family tree file is chosen instead.
+function folderDialog(title, { archive, make, start, trees } = {}) {
   return dialog(title, (close) => {
-    const path = el('input', { type: 'text', class: 'grow', 'aria-label': 'Folder', placeholder: make || archive ? 'E:\\KinFolio' : 'E:\\Photos' }), list = el('ul', { class: 'folders' }), say = el('p', { class: 'muted', role: 'status' }), choose = button('Choose this folder', async () => { if (path.value.trim() !== here) await open(path.value); if (fits) close(here); }, 'change');      // what was typed counts, also without Go
+    const path = el('input', { type: 'text', class: 'grow', 'aria-label': 'Folder', placeholder: trees ? 'E:\\My tree.rmtree' : make || archive ? 'E:\\KinFolio' : 'E:\\Photos' }), list = el('ul', { class: 'folders' }), say = el('p', { class: 'muted', role: 'status' }), choose = button('Choose this folder', async () => { if (path.value.trim() !== here) await open(path.value); if (fits) close(here); }, 'change');      // what was typed counts, also without Go
     let here = '', turn = 0, fits = false;
     async function open(where) {
-      let f; const typed = path.value, mine = ++turn; choose.disabled = true; try { f = await ask('folders/list', { path: where }); } catch (e) { if (mine !== turn) return; say.textContent = e.message; here = ''; fits = false; return; }
+      if (trees && /\.(ged|gedcom|rmtree)["\s]*$/i.test(where)) { close(where.replace(/"/g, '').trim()); return; }
+      let f; const typed = path.value, mine = ++turn; choose.disabled = true; try { f = await ask('folders/list', { path: where, trees: !!trees }); } catch (e) { if (mine !== turn) return; say.textContent = e.message; here = ''; fits = false; return; }
       if (mine !== turn) return;      // a later question was asked: this answer is too late
       here = f.path; if (path.value === typed) path.value = f.path;      // somebody may be typing already
       const up = f.parent === null ? [] : [{ name: 'Up one folder', path: f.parent, up: true }];
-      list.replaceChildren(...[...up, ...f.folders].map((d) => el('li', {}, el('button', { type: 'button', class: 'quiet', onclick: () => open(d.path) }, el('span', { 'aria-hidden': 'true' }, d.up ? '\u2191 ' : '\u25B8 '), d.name))));
-      say.textContent = !f.path ? 'Open a drive or a folder.' : f.archive ? 'This is a KinFolio drive.' : archive ? 'There is no KinFolio archive in this folder.' : f.files ? plural(f.files, 'file') + ' in this folder itself.' : 'No files in this folder itself.';
+      list.replaceChildren(...[...up, ...f.folders].map((d) => el('li', {}, el('button', { type: 'button', class: 'quiet', onclick: () => open(d.path) }, el('span', { 'aria-hidden': 'true' }, d.up ? '\u2191 ' : '\u25B8 '), d.name))), ...f.trees.map((t) => el('li', {}, el('button', { type: 'button', class: 'strong', onclick: () => close(t.path) }, t.name))));
+      say.textContent = !f.path ? 'Open a drive or a folder.' : trees ? (f.trees.length ? 'Choose the family tree file.' : 'There is no family tree file in this folder.') : f.archive ? 'This is a KinFolio drive.' : archive ? 'There is no KinFolio archive in this folder.' : f.files ? plural(f.files, 'file') + ' in this folder itself.' : 'No files in this folder itself.';
       fits = !!f.path && !(archive && !f.archive); choose.disabled = !fits;
     }
     path.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); open(path.value); } });
     path.addEventListener('input', () => { choose.disabled = !path.value.trim(); });
     open(start || '');
     return [el('div', { class: 'row' }, path, button('Go', () => open(path.value))), list, say,
-      el('div', { class: 'row' }, choose, make ? button('New folder here', async () => { const name = await dialog('New folder', (c) => { const n = el('input', { type: 'text', 'aria-label': 'Name' }); return [n, el('div', { class: 'row' }, button('Make it', () => c(n.value), 'change'))]; }); if (name) await open((await ask('folders/new', { path: here, name })).path); }) : null)];
+      el('div', { class: 'row' }, trees ? null : choose, make ? button('New folder here', async () => { const name = await dialog('New folder', (c) => { const n = el('input', { type: 'text', 'aria-label': 'Name' }); return [n, el('div', { class: 'row' }, button('Make it', () => c(n.value), 'change'))]; }); if (name) await open((await ask('folders/new', { path: here, name })).path); }) : null)];
   }, 'wideBox');
 }
 

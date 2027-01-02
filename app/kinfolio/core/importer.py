@@ -22,7 +22,7 @@ from kinfolio.core.paths import CoreError
 SYSTEM = {"thumbs.db", "ehthumbs.db", "ehthumbs_vista.db", "desktop.ini", ".ds_store", ".picasa.ini", "picasa.ini"}
 SYSTEM_FOLDERS = {"$recycle.bin", "system volume information", "@eadir", ".git", "__macosx"}
 RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
-TREES = {".ged", ".gedcom"}
+TREES = {".ged", ".gedcom", ".rmtree"}
 FULL = "The drive is full. What was added so far is safe. Make room, then import the same folder again: it goes on where it stopped."
 
 
@@ -107,7 +107,8 @@ def forget_unfinished(a) -> None:
 class _File:
     """What happened to one file: added, known (already in the archive), or left (with a reason)."""
 
-    def __init__(self, path: Path, folder: str, stat=None, left: str = ""):
+    def __init__(self, path: Path, folder: str, stat=None, left: str = "", coded: bool = False):
+        self.coded = coded      # its name is a number of some collection: no date is read from it
         self.path, self.folder, self.stat, self.left = path, facts.tidy(folder), stat, left
         self.name = facts.tidy(path.name)
         self.sha, self.state, self.facts, self.type = "", "left" if left else "", [], None
@@ -148,6 +149,41 @@ def add_folder(job, a, folder, *, by: str, name: str = "", then=("alike", "place
         relative = path.parent.relative_to(folder).as_posix() if path != folder else "."
         files.append(_File(path, top if relative == "." else f"{top}/{relative}", stat, problem))
         size += stat.st_size if stat else 0
+    report = {"import": import_, "name": name, **_take(job, a, files, import_, by, workers)}
+    if again:  # counts of the whole import, also of what was added before it was stopped
+        report["added_before"] = max(0, a.db.execute("SELECT count(*) FROM items WHERE import=?", (import_,)).fetchone()[0] - report["added"])
+    report["seconds"] = round(time.monotonic() - began, 1)
+    a.write([{"about": import_, "kind": "report", "value": {k: report[k] for k in ("files", "added", "known", "left", "by_type")}, "by": by}])
+    forget_unfinished(a)
+    report["then"] = follow_up(job, a, then)
+    return report
+
+
+def add_files(job, a, paths_: list[Path], *, by: str, name: str, coded=()) -> tuple[dict[Path, str], dict | None]:
+    """Add only these files, such as the pictures that a family tree names. Returns ({path: item ID}, the report), without a report when all of them were here already.
+    After a stop: simply ask it again, and it goes on where it was.
+    coded: those whose names are numbers of some collection, such as 30955_165945-04138.jpg."""
+    if missing := paths.missing():
+        raise CoreError(missing)
+    before, ids_, new = {(p, s, c): sha for p, s, c, sha in a.db.execute("SELECT path, size, changed, sha FROM seen")}, {}, []
+    for path in dict.fromkeys(paths_):
+        stat = os.stat(safe.long(path))
+        sha = before.get((_place(path), stat.st_size, stat.st_mtime_ns))
+        if sha and a.item(sha) and a.original(sha):
+            ids_[path] = sha
+        else:
+            new.append(_File(path, name_of(path.parent), stat, coded=path in coded))
+    if not new:
+        return ids_, None
+    import_ = ids.new("import")
+    a.write([{"about": import_, "kind": "name", "value": name, "by": by}, {"about": import_, "kind": "is", "value": "import", "by": by}])
+    report = {"import": import_, "name": name, **_take(job, a, new, import_, by)}
+    a.write([{"about": import_, "kind": "report", "value": {k: report[k] for k in ("files", "added", "known", "left", "by_type")}, "by": by}])
+    return {**ids_, **{f.path: f.sha for f in new if f.state in ("added", "known")}}, report
+
+
+def _take(job, a, files: list, import_: str, by: str, workers: int | None = None) -> dict:
+    """Put these files in the archive, several at once, and say what became of them."""
     known = {(p, s, c): sha for p, s, c, sha in a.db.execute("SELECT path, size, changed, sha FROM seen")}
     need = sum(f.stat.st_size for f in files if f.stat and type_of(f.name) and (_place(f.path), f.stat.st_size, f.stat.st_mtime_ns) not in known)
     if need * 1.1 > safe.free(a.path):
@@ -186,7 +222,7 @@ def add_folder(job, a, folder, *, by: str, name: str = "", then=("alike", "place
         adder.flush(last=True)
     _pairs(a, import_)
     unplayable = make_playable(job, a, import_)["failed"]
-    report = {"import": import_, "name": name, "files": len(files), "added": 0, "known": 0, "left": 0, "by_type": {}, "trees": [], "problems": []}
+    report = {"files": len(files), "added": 0, "known": 0, "left": 0, "by_type": {}, "trees": [], "problems": []}
     for f in files:
         report[f.state] += 1
         if f.state == "added":
@@ -196,12 +232,6 @@ def add_folder(job, a, folder, *, by: str, name: str = "", then=("alike", "place
         if f.sha and f.path.suffix.lower() in TREES:
             report["trees"].append(f.sha)
     report["problems"] += [{"file": f"{p['folder']}/{p['name']}", "why": f"added, but it can't be played here: {p['why']}"} for p in unplayable]
-    if again:  # counts of the whole import, also of what was added before it was stopped
-        report["added_before"] = max(0, a.db.execute("SELECT count(*) FROM items WHERE import=?", (import_,)).fetchone()[0] - report["added"])
-    report["seconds"] = round(time.monotonic() - began, 1)
-    a.write([{"about": import_, "kind": "report", "value": {k: report[k] for k in ("files", "added", "known", "left", "by_type")}, "by": by}])
-    forget_unfinished(a)
-    report["then"] = follow_up(job, a, then)
     return report
 
 
@@ -298,7 +328,7 @@ class _Adder:
             return
         plain = str(f.path) == facts.tidy(str(f.path))  # ExifTool can't be told a name with half letters: it reads the copy instead
         meta = self._details(f, f.path) if plain else {}
-        dates = clues.dates(meta, name, f.folder)
+        dates = clues.dates(meta, "" if f.coded else name, f.folder)
         year = next((edtf.year(d["value"]) for d in dates if (1 if d["sure"] is None else d["sure"]) >= 0.6), None)
         parent = clean(f.folder.split("/")[-1], 60)
         path = f"originals/{year or 'Undated'}/{parent}/{clean(f.path.stem)}~{f.sha[:8]}{f.path.suffix.lower()}"
@@ -310,7 +340,7 @@ class _Adder:
         safe.step("original")
         if not plain:
             meta = self._details(f, self.a.path / path)
-            dates = clues.dates(meta, name, f.folder)
+            dates = clues.dates(meta, "" if f.coded else name, f.folder)
         value = {"name": name, "folder": f.folder, "path": path, "size": stat.st_size, "type": f.type, "import": self.import_,
                  "camera": clues.camera(meta), "live": clues.live(meta)}
         text = ""

@@ -73,16 +73,16 @@ def jobs_forget(k, ask):
 
 @call("folders/list", archive=False)
 def folders_list(k, ask):
-    """The folders inside one, for choosing: a page can't ask Windows for a path. Without a path: the drives and the usual places."""
+    """The folders inside one, for choosing: a page can't ask Windows for a path. Without a path: the drives and the usual places. trees: also the family tree files in it."""
     path = str(ask.get("path") or "").strip().strip('"')
     if not path:
         drives = os.listdrives()  # only their letters: nothing on them is read
         usual = pc.usual_folders()
-        return {"path": "", "parent": None, "archive": False, "files": 0,
+        return {"path": "", "parent": None, "archive": False, "files": 0, "trees": [],
                 "folders": [{"name": p.name, "path": str(p)} for p in usual] + [{"name": d, "path": d} for d in drives]}
     if not os.path.isabs(path):
         raise CoreError("Write the whole path, such as E:\\Photos.")
-    folders, files = [], 0
+    folders, files, trees = [], 0, []
     try:
         with os.scandir(safe.long(path)) as inside:
             for one in inside:
@@ -92,12 +92,14 @@ def folders_list(k, ask):
                             folders.append({"name": one.name, "path": os.path.join(path, one.name)})
                     else:
                         files += 1
+                        if ask.get("trees") and os.path.splitext(one.name)[1].lower() in importer.TREES:
+                            trees.append({"name": one.name, "path": os.path.join(path, one.name)})
                 except OSError:
                     continue
     except OSError as problem:
         raise CoreError(f"KinFolio can't open that folder: {problem.strerror or problem}.") from None
     up = os.path.dirname(path.rstrip("\\/"))
-    return {"path": path, "parent": "" if len(path) <= 3 or up == path else up, "folders": sorted(folders, key=lambda f: f["name"].lower()), "files": files,
+    return {"path": path, "parent": "" if len(path) <= 3 or up == path else up, "folders": sorted(folders, key=lambda f: f["name"].lower()), "files": files, "trees": sorted(trees, key=lambda f: f["name"].lower()),
             "archive": os.path.exists(safe.long(os.path.join(path, "archive", "archive.json")))}
 
 

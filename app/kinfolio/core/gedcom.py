@@ -1,8 +1,9 @@
-"""Family trees from GEDCOM files: bringing one in, and a newer export later.
+"""Family trees from GEDCOM files and from RootsMagic: bringing one in, and a newer export later.
 
 The file itself is kept as an original. What it says is recorded as stated by the tool "gedcom", so what a person said in KinFolio always counts
 above it. People get the same IDs on every copy that brings in the same file. A newer export finds everyone again by the program's own ID, by the
 number in the file together with the name, or by name and year of birth; nobody loses a photo.
+A file from Ancestry, or from RootsMagic with a tree that came from Ancestry, has Ancestry's own number for everybody: then that number alone counts.
 Whoever a newer export leaves out is dropped, unless somebody worked on them in KinFolio: those wait for an answer, see waiting().
 """
 import difflib
@@ -11,11 +12,13 @@ import re
 import unicodedata
 from collections import Counter
 
-from kinfolio.core import documents, edtf, facts, family, ids, safe
+from kinfolio.core import documents, edtf, facts, family, ids, rootsmagic, safe
 from kinfolio.core.index import fold
 from kinfolio.core.paths import CoreError
 
 TOOL = "gedcom"
+MEDIA = "rootsmagic"          # what such a file says about a picture: kept apart, so that a file without pictures leaves it alone
+_ANCESTRY = re.compile(r"@I\d{9,}@")      # such long numbers are only given by Ancestry: no two people in the world have the same one
 _LINE = re.compile(r"^\s*(\d+)\s+(?:(@[^@]+@)\s+)?([A-Za-z0-9_]+)(?: (.*))?$")
 _MONTH = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
 _MARKS = {0xE0: "\u0309", 0xE1: "\u0300", 0xE2: "\u0301", 0xE3: "\u0302", 0xE4: "\u0303", 0xE5: "\u0304", 0xE6: "\u0306", 0xE7: "\u0307", 0xE8: "\u0308", 0xE9: "\u030c",
@@ -100,7 +103,9 @@ def _name(node: dict) -> dict:
 
 
 def read(data: bytes) -> dict:
-    """What the file says: {people: {xref: {...}}, families: [...], source}."""
+    """What the file says: {people: {xref: {...}}, families: [...], source}, and from RootsMagic also media."""
+    if data.startswith(rootsmagic.MARK):
+        return rootsmagic.read(data)
     top = records(decode(data))
     if not top or top[0]["tag"] != "HEAD":
         raise CoreError("This doesn't look like a family tree file (GEDCOM).")
@@ -176,11 +181,14 @@ def _find_again(a, tree: dict, into: str | None = None) -> tuple[str | None, dic
                 for year in k["years"] or [None]:
                     by_name.setdefault((name, year), []).append(k)
         found, taken = {}, set()
+        sure = {x for x in tree["people"] if _ANCESTRY.fullmatch(x)}
 
         def take(x, k):
             if k and k["id"] not in taken and x not in found:
                 found[x] = k["id"]
                 taken.add(k["id"])
+        for x in tree["people"]:
+            take(x, xref.get(x) if x in sure else None)
         for x, p in tree["people"].items():
             take(x, uid.get(p["uid"]) if p["uid"] else None)
         for x, p in tree["people"].items():
@@ -189,7 +197,7 @@ def _find_again(a, tree: dict, into: str | None = None) -> tuple[str | None, dic
             if k and not (p["uid"] and k.get("uid")) and any(_alike(n, p["name"]) for n in k["names"]) and (not year or not k["years"] or any(abs(year - y) <= 2 for y in k["years"])):
                 take(x, k)
         for x, p in tree["people"].items():
-            same = by_name.get((fold(p["name"]), edtf.year(p.get("born"))), [])
+            same = [k for k in by_name.get((fold(p["name"]), edtf.year(p.get("born"))), []) if not (x in sure and _ANCESTRY.fullmatch(k["xref"]))]     # two numbers are two people
             take(x, same[0] if len(same) == 1 and p["name"] else None)
         if len(found) > len(best[1]) or into:
             best = (tree_id, found)
@@ -319,19 +327,22 @@ def _clash(a, c: dict):
     return said["value"]
 
 
-def bring_in(a, sha: str, *, by: str, me: str | None = None, into: str | None = None, look: bool = False) -> dict:
+def bring_in(a, sha: str, *, by: str, me: str | None = None, into: str | None = None, look: bool = False, data: bytes | None = None, media: list[str | None] | None = None) -> dict:
     """Read the family tree from an original that is in the archive. Use importer.add_file() first for a file from elsewhere.
 
     Returns {tree, newer, batch, people, families, new, changed, dropped, left_out, clashes, same_name, trees}. bulk.undo(a, batch) takes all of it back.
     dropped: [{id, name}] of an earlier export that this one leaves out. left_out: those of them who stay until somebody answers, because people worked on them; clashes: how many
     answers of the file differ from what a person said: see waiting(). same_name: there already and in the tree: maybe to be joined, see family.doubles().
     look: only tell what would happen. into: this file replaces that tree, also when few people are found again. me: never dropped without asking. trees: those it could replace.
+    data: what is in the file, to look at one that isn't in the archive yet. media: for each picture and paper the file names, which item it is, or None; linked: how many were tied to somebody.
     """
-    original = a.original(sha)
-    if not original:
-        raise CoreError("That file is not in the archive.")
-    with open(safe.long(original), "rb") as file:
-        tree = read(file.read())
+    if data is None:
+        original = a.original(sha)
+        if not original:
+            raise CoreError("That file is not in the archive.")
+        with open(safe.long(original), "rb") as file:
+            data = file.read()
+    tree = read(data)
     with a.index.lock:
         there = [{"id": i, "name": n} for i, n in a.db.execute("SELECT id, name FROM entities WHERE type='tree' ORDER BY id")]
         if into and into not in {t["id"] for t in there}:
@@ -352,7 +363,7 @@ def bring_in(a, sha: str, *, by: str, me: str | None = None, into: str | None = 
         before = {i for i, in a.db.execute("SELECT id FROM entities WHERE type='person'")}
         batch, out, changed, clashes = ids.new("batch"), [], set(), []
         if a.answer(tree_id, "is")["status"] == facts.NONE:
-            out += [{"about": tree_id, "kind": "is", "value": "tree", "by": by}, {"about": tree_id, "kind": "name", "value": a.item(sha)["name"], "by": by}]
+            out += [{"about": tree_id, "kind": "is", "value": "tree", "by": by}, {"about": tree_id, "kind": "name", "value": (a.item(sha) or {"name": ""})["name"], "by": by}]
         # those whom this file leaves out
         dropped, left_out, stay = [], [], set()
         for id_, root, name, data in a.db.execute("SELECT id, root, name, data FROM entities WHERE type='person'").fetchall() if newer else ():
@@ -390,6 +401,10 @@ def bring_in(a, sha: str, *, by: str, me: str | None = None, into: str | None = 
         asks = {"left_out": [x["id"] for x in left_out], "maybe": {x: y for x, (y, _) in maybe.items()}, "sure": [x for x, (_, near) in maybe.items() if near], "changed": clashes}
         if (was or left_out or clashes) and (fact := a.tool_fact(a._standing(tree_id).get(("asks", ""), []), tree_id, "asks", "", asks, TOOL, None)):
             out.append(fact)
+        linked = 0
+        if media is not None and not look:
+            more, linked = _about(a, tree["media"], media, found, {i for i, d in a.db.execute("SELECT id, data FROM entities WHERE type='person'") if f"gedcom:{tree_id}" in json.loads(d)})
+            out += more
         # that this very file was brought in: a newer export goes into the tree of the older one, so the tree alone doesn't tell
         if fact := a.tool_fact(a._standing(sha).get(("searched", TOOL), []), sha, "searched", TOOL, {"found": len(tree["people"])}, TOOL, None):
             out.append(fact)
@@ -401,7 +416,41 @@ def bring_in(a, sha: str, *, by: str, me: str | None = None, into: str | None = 
             mine = {a.db.execute("SELECT root FROM entities WHERE id=?", (p,)).fetchone()[0] for p in new_facts}
             twins = [d for d in family.doubles(a) if d["keep"] in mine]     # nobody is joined without a yes
     return {"tree": tree_id, "newer": newer, "batch": batch if out and not look else None, "people": len(tree["people"]), "families": len(tree["families"]), "new": len(set(new_facts) - before),
-            "changed": len(changed & before), "dropped": dropped, "left_out": left_out, "clashes": len(clashes), "same_name": twins, "trees": [t for t in there if t["id"] != tree_id]}
+            "changed": len(changed & before), "dropped": dropped, "left_out": left_out, "clashes": len(clashes), "same_name": twins, "trees": [t for t in there if t["id"] != tree_id], "linked": linked}
+
+
+def _about(a, media: list[dict], items: list[str | None], found: dict[str, str], were: set[str]) -> tuple[list[dict], int]:
+    """(what the file says about its pictures and papers, how many of them belong to somebody). The same picture can be in the file more than once: then it is about everybody together.
+    A link that an earlier file gave and this one doesn't is taken back, unless a picture is missing: then nobody knows."""
+    said, out = {}, []
+    for m, sha in zip(media, items):
+        if sha:
+            s = said.setdefault(sha, {})
+            s.update({("person", f"{found[x]}/about"): True for x in m["people"] if x in found})
+            for kind in ("title", "date"):
+                if m[kind]:
+                    s.setdefault((kind, ""), m[kind])
+            if m["note"] and m["note"] not in s.get(("note", ""), ""):
+                s[("note", "")] = "\n\n".join(filter(None, (s.get(("note", "")), m["note"])))
+    for sha, those in said.items():
+        slots = a._standing(sha)
+        out += [f for (kind, key), value in those.items() if (f := a.tool_fact(slots.get((kind, key), []), sha, kind, key, value, MEDIA, None))]
+    if all(items):
+        mine = were | set(found.values())
+        for sha, in a.db.execute("SELECT DISTINCT about FROM facts WHERE kind='person' AND tool=?", (MEDIA,)).fetchall():
+            own = [f["id"] for (kind, key), slot in a._standing(sha).items() if kind == "person" and key.partition("/")[0] in mine and (kind, key) not in said.get(sha, {}) for f in slot if f.get("tool") == MEDIA]
+            if own:
+                out.append({"about": sha, "kind": "take-back", "value": True, "takes_back": own, "tool": MEDIA})
+    return out, sum(any(kind == "person" for kind, _ in those) for those in said.values())
+
+
+def here(a, media: list[dict]) -> list[str | None]:
+    """Which items these are, when the folder with the pictures was added before: the same name in a folder of the same name, and only one of them."""
+    by_name: dict[tuple, set] = {}
+    last = lambda folder: re.split(r"[\\/]", folder.strip("\\/"))[-1].casefold()  # noqa: E731
+    for sha, name, folder in a.db.execute("SELECT sha, name, folder FROM items UNION SELECT about, json_extract(value,'$.name'), json_extract(value,'$.folder') FROM facts WHERE kind='found'"):
+        by_name.setdefault((last(folder or ""), (name or "").casefold()), set()).add(sha)
+    return [next(iter(those)) if len(those := by_name.get((last(m["folder"]), m["file"].casefold()), ())) == 1 else None for m in media]
 
 
 def _facts(tree: dict, tree_id: str, found: dict[str, str]) -> dict[str, dict]:
@@ -418,12 +467,14 @@ def _facts(tree: dict, tree_id: str, found: dict[str, str]) -> dict[str, dict]:
             s[("also", other)] = other
     for f in tree["families"]:
         partners = [found[x] for x in f["partners"] if x in found]
+        roles = f.get("roles") or [0, 1]
         for child in f["children"]:
             if child in found:
-                how = tree["people"][child]["pedi"].get(f["xref"], "")
-                for parent in partners:
+                hows = tree["people"][child]["pedi"].get(f["xref"], "")
+                for i, parent in enumerate(partners):
                     if parent == found[child]:
                         continue
+                    how = hows if isinstance(hows, str) else hows[roles[i]]        # RootsMagic says it for the father and the mother apart
                     said[found[child]][("parent", parent)] = {"adopted": "adopted", "foster": "foster", "step": "step"}.get(how, "birth")
         if len(partners) == 2 and partners[0] != partners[1]:
             low, high = sorted(partners)

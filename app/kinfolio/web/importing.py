@@ -16,7 +16,7 @@ from kinfolio.web.people import slowly
 ALL, QUICK = ("alike", "places", "faces", "text"), ("alike", "places")
 LOOK_SECONDS = 2
 NAMED = 300         # of the files that are left out, this many are told by name
-TREE = "(lower(name) LIKE '%.ged' OR lower(name) LIKE '%.gedcom')"
+TREE = "(lower(name) LIKE '%.ged' OR lower(name) LIKE '%.gedcom' OR lower(name) LIKE '%.rmtree')"
 
 
 def a_folder(value, there: bool = True) -> Path:

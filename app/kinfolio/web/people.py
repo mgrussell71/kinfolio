@@ -450,7 +450,7 @@ def person_portrait(k, ask):
 YEAR = "(CASE WHEN i.d0=0 THEN i.d1/10000 ELSE i.d0/10000 END)"
 WHOLE = "(i.pair_is IS NULL OR i.pair_is NOT IN ('still','front'))"     # without the backs of photos and a phone's few seconds
 WRITING = """(EXISTS (SELECT 1 FROM links w WHERE w.item=i.item AND w.kind='person' AND w.role='wrote' AND w.rank>=2)
-              OR i.text=1 AND i.type IN ('document','photo') AND EXISTS (SELECT 1 FROM facts f WHERE f.about=i.sha AND f.kind='text')) AND i.name NOT LIKE '%.ged' AND i.name NOT LIKE '%.gedcom'"""
+              OR i.text=1 AND i.type IN ('document','photo') AND EXISTS (SELECT 1 FROM facts f WHERE f.about=i.sha AND f.kind='text')) AND i.name NOT LIKE '%.ged' AND i.name NOT LIKE '%.gedcom' AND i.name NOT LIKE '%.rmtree'"""
 
 
 @call("person/stories")
